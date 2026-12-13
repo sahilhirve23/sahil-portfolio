@@ -1,39 +1,40 @@
-import React, { useEffect, useState, Fragment } from "react";
+﻿import React, { useEffect, useState, Fragment } from "react";
 // Import useState for tracking hover and AnimatePresence for the pop-up
 import { motion, AnimatePresence } from "framer-motion";
-// We will import GSAP dynamically inside useEffect
+import gsap from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
 
 // --- 1. Data for your 5 roles ---
 const rolesData = [
   {
     id: 0,
-    title: "Business Analyst",
+    title: "Product & Business Strategy",
     description:
-      "I bridge the gap between business needs and technical solutions, using data to analyze problems and drive strategic decisions.",
+      "Connecting business objectives, user needs and technology to shape meaningful product solutions.",
   },
   {
     id: 1,
-    title: "Aspiring Project Manager",
+    title: "Product Management",
     description:
-      "With a keen eye for organization and team dynamics, I am eager to lead projects, manage timelines, and ensure goals are met efficiently.",
+      "Exploring product discovery, requirements, prioritisation, roadmap planning and execution.",
   },
   {
     id: 2,
-    title: "AI/ML & Data Science Enthusiast",
+    title: "Business Intelligence & Analytics",
     description:
-      "Passionate about the power of data, I am constantly exploring machine learning models and AI to uncover insights and build smart systems.",
+      "Turning complex datasets into actionable insights, dashboards and data-driven decisions.",
   },
   {
     id: 3,
-    title: "Computer Engineer",
+    title: "AI/ML & Computer Vision",
     description:
-      "My foundation in computer engineering provides me with strong problem-solving skills and a deep understanding of software and hardware systems.",
+      "Building intelligent systems through applied machine learning, computer vision and research.",
   },
   {
     id: 4,
-    title: "Developer & Researcher",
+    title: "Technology & Innovation",
     description:
-      "I love to both build practical applications and dive deep into research, exploring novel ideas and pushing the boundaries of technology.",
+      "Combining engineering foundations, development and research to solve real-world problems.",
   },
 ];
 
@@ -43,36 +44,27 @@ export default function Hero({ scrollToSection, addToRefs, handleDownload }) {
   const [hoveredIndex, setHoveredIndex] = useState(null);
 
   useEffect(() => {
-    // --- 3. DYNAMICALLY IMPORT GSAP ---
-    async function loadGsap() {
-      try {
-        // Use a CDN that serves ES modules
-        const { gsap } = await import("https://esm.sh/gsap@3.12.5");
-        const { ScrollTrigger } = await import(
-          "https://esm.sh/gsap@3.12.5/ScrollTrigger"
-        );
+    gsap.registerPlugin(ScrollTrigger);
 
-        // Register the plugin *after* both are loaded
-        gsap.registerPlugin(ScrollTrigger);
+    const heroAnimation = gsap.to("#hero-bg", {
+      backgroundPositionX: "100%",
+      ease: "none",
+      scrollTrigger: {
+        trigger: "#home",
+        start: "top top",
+        end: "bottom top",
+        scrub: true,
+        invalidateOnRefresh: true,
+      },
+    });
 
-        // --- 4. RUN GSAP ANIMATION ---
-        gsap.to("#hero-bg", {
-          backgroundPositionX: "120%", // moves background horizontally
-          ease: "none",
-          scrollTrigger: {
-            trigger: "#home",
-            start: "top top",
-            end: "bottom top",
-            scrub: true,
-          },
-        });
-      } catch (error) {
-        console.error("Failed to load GSAP:", error);
-      }
-    }
+    ScrollTrigger.refresh();
 
-    loadGsap();
-  }, []); // Empty dependency array, so it runs once on mount
+    return () => {
+      heroAnimation.scrollTrigger?.kill();
+      heroAnimation.kill();
+    };
+  }, []);
 
   // --- 5. Download URL for Resume ---
   const resumeDownloadUrl =
@@ -91,7 +83,14 @@ export default function Hero({ scrollToSection, addToRefs, handleDownload }) {
         id="hero-bg"
         className="absolute inset-0 z-0 bg-cover bg-center"
         style={{
-          backgroundImage: `url(https://analytics.hbs.edu/wp-content/uploads/sites/15/2020/10/BizAnalytics_vs_Intelligence-Hero.jpg)`,
+          // Load the background from the project's public/images folder.
+          // Place your image at: public/images/hero-bg.png
+          // BASE_URL keeps the path correct on GitHub Pages deployments.
+          backgroundImage: `linear-gradient(rgba(0,0,0,0.18), rgba(0,0,0,0.18)), url(${import.meta.env.BASE_URL}images/hero-bg.png)`,
+          backgroundColor: "#101827",
+          backgroundSize: "130% auto",
+          backgroundPosition: "0% center",
+          backgroundRepeat: "no-repeat",
         }}
       ></div>
 
@@ -153,12 +152,12 @@ export default function Hero({ scrollToSection, addToRefs, handleDownload }) {
                   {role.title}
                 </motion.span>
 
-                {/* CHANGED: Separator dots are HIDDEN on mobile (hidden md:inline) */}
-                {index < rolesData.length - 1 && (
-                  <span className="hidden md:inline text-gray-500 select-none mx-1">
-                    •
-                  </span>
-                )}
+                {/* Role separator */}
+{index < rolesData.length - 1 && (
+  <span className="hidden md:inline text-orange-400 font-bold text-2xl select-none mx-1 leading-none">
+  {"•"}
+</span>
+)}
               </Fragment>
             ))}
           </div>
@@ -185,7 +184,7 @@ export default function Hero({ scrollToSection, addToRefs, handleDownload }) {
             transition={{ type: "spring", stiffness: 400, damping: 17 }}
             style={{ backgroundSize: "200% auto" }} // For gradient shift on hover
           >
-            View My Profile
+            View My Resume
           </motion.button>
 
           <motion.button
@@ -202,7 +201,7 @@ export default function Hero({ scrollToSection, addToRefs, handleDownload }) {
             whileTap={{ scale: 0.95 }}
             transition={{ type: "spring", stiffness: 400, damping: 17 }}
           >
-            Contact Me
+            Let's Connect
           </motion.button>
         </div>
 
@@ -293,7 +292,7 @@ export default function Hero({ scrollToSection, addToRefs, handleDownload }) {
               <AnimatePresence>
                 {hoveredIndex === role.id && (
                   <motion.div
-                    className="absolute right-full top-1/s-1/2 mr-4 md:mr-6 
+                    className="absolute right-full top-1/2 -translate-y-1/2 mr-4 md:mr-6 
              w-56 md:w-64 p-4 bg-black/80 backdrop-blur-lg 
              border border-gray-700 rounded-lg shadow-xl"
                     style={{ transformOrigin: "right center" }}
@@ -316,3 +315,10 @@ export default function Hero({ scrollToSection, addToRefs, handleDownload }) {
     </section>
   );
 }
+
+
+
+
+
+
+

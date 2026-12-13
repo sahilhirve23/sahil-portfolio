@@ -18,6 +18,7 @@ gsap.registerPlugin(ScrollTrigger);
 
 export default function App() {
   const [isLoading, setIsLoading] = useState(true);
+  const [showBlogNotice, setShowBlogNotice] = useState(false);
   const sectionsRef = useRef([]);
   const lenisRef = useRef(null);
 
@@ -74,6 +75,19 @@ export default function App() {
     }
   }, [isLoading]);
 
+  // Show the blog notification after the loader finishes on every full page load.
+  useEffect(() => {
+    if (isLoading) return;
+
+    setShowBlogNotice(true);
+
+    const dismissTimer = window.setTimeout(() => {
+      setShowBlogNotice(false);
+    }, 40000);
+
+    return () => window.clearTimeout(dismissTimer);
+  }, [isLoading]);
+
   const handleDownload = () => {
     const link = document.createElement('a');
     link.href = '/Sahil_Hirve_123B2B312_TY_A.pdf';
@@ -125,13 +139,43 @@ export default function App() {
           © {new Date().getFullYear()} Sahil Hirve | All Rights Reserved
         </footer>
 
-        {/* Floating Blog Button */}
-        <a 
-          href="/sahil-portfolio/blog1/the2amidea.html"
-          className="fixed bottom-5 right-5 bg-blue-500 text-white rounded-full w-[65px] h-[65px] flex items-center justify-center text-center font-bold shadow-lg z-[1000] text-sm leading-tight hover:scale-105 transition-transform duration-200"
-        >
-          New<br/>Blog
-        </a>
+        {/* Blog notification shown on each full page load */}
+        <AnimatePresence>
+          {showBlogNotice && (
+            <motion.aside
+              initial={{ opacity: 0, x: 28, y: 8, scale: 0.96 }}
+              animate={{ opacity: 1, x: 0, y: 0, scale: 1 }}
+              exit={{ opacity: 0, x: 18, y: 4, scale: 0.97 }}
+              transition={{ duration: 0.35, ease: "easeOut" }}
+              className="fixed bottom-5 right-5 z-[1000] w-[min(290px,calc(100vw-2.5rem))] rounded-xl border border-orange-500/40 bg-[#171717]/95 p-4 text-white shadow-2xl shadow-black/50 backdrop-blur-md"
+              role="dialog"
+              aria-label="Visit The 2AM Idea blog"
+            >
+              <button
+                type="button"
+                onClick={() => setShowBlogNotice(false)}
+                aria-label="Close blog notification"
+                className="absolute right-3 top-3 rounded-full p-1 text-gray-400 transition-colors hover:bg-white/10 hover:text-white"
+              >
+                <span aria-hidden="true" className="block text-lg leading-none">×</span>
+              </button>
+
+              <div className="mb-2 flex items-center gap-2">
+                <span className="text-orange-400" aria-hidden="true">✦</span>
+                <span className="text-[11px] font-bold tracking-[0.18em] text-orange-400">THE 2AM IDEA</span>
+              </div>
+              <p className="pr-5 text-sm font-semibold leading-snug">A little space for thoughts beyond work.</p>
+              <p className="mt-1 text-xs leading-relaxed text-gray-400">Ideas, experiences and perspectives worth sharing.</p>
+
+              <a
+                href="/sahil-portfolio/blog1/the2amidea.html"
+                className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-orange-400 transition-colors hover:text-orange-300"
+              >
+                Explore the blog <span aria-hidden="true">↗</span>
+              </a>
+            </motion.aside>
+          )}
+        </AnimatePresence>
       </motion.div>
     </div>
   );
