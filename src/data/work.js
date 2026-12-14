@@ -104,13 +104,20 @@ export const RESEARCH = [
           "Detection + tracking: 61.3% MOTA and 71.5% IDF1 on MOT17 at 38.6 FPS. Re-identification: 89.1% mAP and 95.2% Rank-1 on Market-1501, at 9.5 ms feature extraction per crop.",
       },
     ],
-    // IEEE Xplore link to be added once its title mapping is confirmed.
+    links: [
+      { label: "IEEE Xplore", href: "https://ieeexplore.ieee.org/document/11582899" },
+      { label: "DOI", href: "https://doi.org/10.1109/ICESST69086.2026.11582899" },
+    ],
   },
   {
     id: "text-inpainting",
     onLinkedIn: true,
     status: "Published",
-    venue: "IEEE Conference",
+    venue: "IEEE ICCUBEA 2025",
+    links: [
+      { label: "IEEE Xplore", href: "https://ieeexplore.ieee.org/document/11284109" },
+      { label: "DOI", href: "https://doi.org/10.1109/ICCUBEA65967.2025.11284109" },
+    ],
     title: "Enhancing Text-Specific Inpainting Using Diffusion Models and OCR",
     pitch: "Automated redaction that removes the text and leaves no trace of it.",
     why: "OCR finds the text, diffusion rebuilds what was behind it, so sensitive text disappears without manual masking.",
@@ -138,7 +145,11 @@ export const RESEARCH = [
     id: "region-aware-restoration",
     onLinkedIn: true,
     status: "Published",
-    venue: null, // venue not on record yet: add it here when known
+    venue: "IEEE ICNDIA 2026",
+    links: [
+      { label: "IEEE Xplore", href: "https://ieeexplore.ieee.org/document/11794191" },
+      { label: "DOI", href: "https://doi.org/10.1109/ICNDIA68971.2026.11794191" },
+    ],
     title: "Region-Aware Image Restoration through Perception-Based Image Quality Evaluator and Diffusion Modeling",
     pitch: "Repair only the damaged parts of an image, and leave the rest untouched.",
     why: "Restoring a whole image risks altering regions that were fine. Detecting degradation first keeps the clean content intact.",
