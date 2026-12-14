@@ -226,14 +226,23 @@ function TimelineDot({ active = false }) {
   );
 }
 
-function KpiCard({ item, index, active, onHover, onSelect }) {
+// Horizontal row -> vertical rail morph. Slow enough to be seen, eased in and
+// out, and staggered so the cards travel one after another.
+const KPI_MORPH = { duration: 0.95, ease: [0.65, 0, 0.35, 1] };
+const KPI_STAGGER = 0.08;
+// The journey columns appear once the cards have (nearly) landed in the rail.
+const COLUMNS_DELAY = KPI_MORPH.duration * 0.6 + KPI_STAGGER * 3;
+
+function KpiCard({ item, index, active, onHover, onSelect, compact }) {
   const Icon = item.icon;
 
   return (
     <motion.button
       layout
       layoutId={`journey-kpi-${index}`}
-      initial={{ opacity: 0, y: 16 }}
+      // The rail copy must NOT fade in: it inherits the intro card's position
+      // through layoutId and should visibly travel from there.
+      initial={compact ? false : { opacity: 0, y: 16 }}
       animate={{ opacity: 1, y: 0 }}
       type="button"
       onMouseEnter={onHover}
@@ -241,13 +250,17 @@ function KpiCard({ item, index, active, onHover, onSelect }) {
       onClick={onSelect}
       aria-pressed={active}
       whileHover={{ x: 5 }}
-      transition={{ duration: 0.2, layout: { duration: 0.65, ease: [0.22, 1, 0.36, 1] } }}
-      className={`group w-full rounded-xl border p-4 text-left transition-all duration-300 md:p-5 ${
+      transition={{ duration: 0.2, layout: { ...KPI_MORPH, delay: index * KPI_STAGGER } }}
+      // transition-colors (not transition-all): a CSS transform transition
+      // fights Framer's layout transforms and makes the morph stutter/snap.
+      className={`group w-full rounded-xl border p-4 text-left transition-colors duration-300 md:p-5 ${
         active
           ? "border-orange-500/80 bg-orange-500/[0.11] shadow-[0_0_28px_rgba(249,115,22,0.08)]"
           : "border-white/10 bg-white/[0.035] hover:border-orange-500/40"
       }`}
     >
+      {/* layout="position" keeps the text from stretching while the card resizes */}
+      <motion.div layout="position" transition={{ ...KPI_MORPH, delay: index * KPI_STAGGER }}>
       <div className="flex items-center justify-between">
         <Icon
           className={`h-4 w-4 ${
@@ -278,6 +291,7 @@ function KpiCard({ item, index, active, onHover, onSelect }) {
           transition={{ duration: 0.3 }}
         />
       </div>
+      </motion.div>
     </motion.button>
   );
 }
@@ -552,6 +566,7 @@ export default function Education({ addToRefs }) {
           active={activeKpi === index}
           onHover={() => previewKpi(index)}
           onSelect={() => chooseKpi(index)}
+          compact={compact}
         />
       ))}
     </div>
@@ -563,7 +578,7 @@ export default function Education({ addToRefs }) {
         key="education-column"
         initial={{ opacity: 0, y: 18 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.45 }}
+        transition={{ duration: 0.5, delay: COLUMNS_DELAY }}
         className="journey-column min-w-0 rounded-xl border border-white/10 bg-black/40 p-4 backdrop-blur-md md:p-5"
       >
         <div className="mb-3 flex items-center gap-3">
@@ -582,7 +597,7 @@ export default function Education({ addToRefs }) {
         key="experience-column"
         initial={{ opacity: 0, y: 18 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.45, delay: 0.08 }}
+        transition={{ duration: 0.5, delay: COLUMNS_DELAY + 0.1 }}
         className="journey-column min-w-0 rounded-xl border border-white/10 bg-black/40 p-4 backdrop-blur-md md:p-5"
       >
         <div className="mb-3 flex items-center gap-3">
@@ -650,16 +665,24 @@ export default function Education({ addToRefs }) {
         </motion.header>
 
         <LayoutGroup id="education-kpi-transition">
-        <AnimatePresence initial={false}>
+        {/* popLayout: the outgoing row is lifted out of the flow at once, so the
+            new layout doesn't wait for it and nothing jumps when it leaves. */}
+        <AnimatePresence initial={false} mode="popLayout">
           {!hasTransformed ? (
             <motion.div
               key="horizontal-kpis"
-              ref={introKpisRef}
-              initial={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -18, scale: 0.985 }}
-              transition={{ duration: 0.32 }}
+              initial={{ opacity: 1 }}
+              // Opacity only: a transform on this parent would skew the
+              // starting point the cards morph from.
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.4 }}
               className="relative"
             >
+              {/* introKpisRef lives on an inner div: in framer-motion 10.x,
+                  popLayout overwrites the ref of its direct child, which left
+                  the scroll trigger with no element and the section never
+                  switched to the rail layout. */}
+              <div ref={introKpisRef}>
               <div className="mb-3 flex flex-col justify-between gap-2 md:flex-row md:items-end">
                 <div>
                   <Eyebrow>03 / Beyond the job title</Eyebrow>
@@ -671,23 +694,33 @@ export default function Education({ addToRefs }) {
               <div className="mt-3 text-[10px] uppercase tracking-[0.2em] text-gray-600">
                 Scroll to explore <span className="ml-1 text-orange-500">↓</span>
               </div>
+              </div>
             </motion.div>
           ) : (
             <motion.div
               key="vertical-rail-layout"
-              initial={{ opacity: 0, y: 12 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.4 }}
+              // No fade on this wrapper: it would hide the cards while they
+              // travel. The rail labels and the columns fade in on their own.
               className="grid min-w-0 items-start gap-4 lg:grid-cols-[150px_minmax(0,1fr)] xl:grid-cols-[165px_minmax(0,1fr)]"
             >
               <aside className="lg:sticky lg:top-24">
-                <div className="mb-2 hidden text-[10px] font-semibold uppercase tracking-[0.18em] text-orange-400 lg:block">
+                <motion.div
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  transition={{ duration: 0.4, delay: COLUMNS_DELAY }}
+                  className="mb-2 hidden text-[10px] font-semibold uppercase tracking-[0.18em] text-orange-400 lg:block"
+                >
                   Explore impact
-                </div>
+                </motion.div>
                 {renderKpis(true)}
-                <p className="mt-2 hidden text-[9px] leading-relaxed text-gray-600 lg:block">
+                <motion.p
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  transition={{ duration: 0.4, delay: COLUMNS_DELAY }}
+                  className="mt-2 hidden text-[9px] leading-relaxed text-gray-600 lg:block"
+                >
                   Hover to preview · Click to lock
-                </p>
+                </motion.p>
               </aside>
               {renderColumns()}
             </motion.div>
@@ -699,7 +732,7 @@ export default function Education({ addToRefs }) {
           <motion.p
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
-            transition={{ delay: 0.25 }}
+            transition={{ delay: COLUMNS_DELAY + 0.3 }}
             className="mt-3 text-[10px] leading-relaxed text-gray-600"
           >
             Client engagements and delivery metrics are presented in aggregate to respect confidentiality.
