@@ -1,793 +1,586 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { createPortal } from 'react-dom';
-import { motion, AnimatePresence, useScroll, useTransform } from 'framer-motion';
-import { 
-  Cpu, 
-  Database, 
-  Globe, 
-  Eye, 
-  Terminal, 
-  ShieldCheck, 
-  FileText, 
-  Code, 
-  Layers, 
-  BarChart3, 
-  X, 
-  ChevronRight, 
-  Maximize2
-} from 'lucide-react';
+import React, { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import {
+  motion,
+  AnimatePresence,
+  MotionConfig,
+  animate,
+  useInView,
+  useScroll,
+  useTransform,
+} from "framer-motion";
+import { ArrowUpRight, ChevronDown, FileText, Layers, X } from "lucide-react";
 
-// --- Animation Variants ---
+import { RESEARCH, PROJECTS } from "../data/work.js";
+import SectionTitle from "./SectionTitle.jsx";
 
-const simpleScaleVariants = {
-  hidden: { 
-    opacity: 0, 
-    scale: 0.8
-  },
-  visible: (i) => ({
-    opacity: 1,
-    scale: 1,
-    transition: {
-      duration: 1,
-      delay: i * 0.15,
-      ease: [0.25, 0.4, 0.25, 1]
-    }
-  })
-};
+/* ------------------------------------------------------------------ */
+/*  SMALL PIECES (shared look with the Education section)              */
+/* ------------------------------------------------------------------ */
 
-// --- Fixed Typewriter Component ---
-
-const TypewriterBlock = ({ text, delay = 0, speed = 10, onComplete }) => {
-  const [displayedText, setDisplayedText] = useState('');
-  const [isComplete, setIsComplete] = useState(false);
-
-  useEffect(() => {
-    // Reset state when text changes
-    setDisplayedText('');
-    setIsComplete(false);
-
-    let timeoutId;
-    let intervalId;
-
-    // Start the delay timer
-    timeoutId = setTimeout(() => {
-      let currentIndex = 0;
-      
-      // Start the typing interval
-      intervalId = setInterval(() => {
-        if (currentIndex <= text.length) {
-          // Use slice to ensure text integrity even if interval fluctuates
-          setDisplayedText(text.slice(0, currentIndex));
-          currentIndex++;
-        } else {
-          setIsComplete(true);
-          clearInterval(intervalId);
-          if (onComplete) onComplete();
-        }
-      }, speed);
-    }, delay);
-
-    // Cleanup function to clear both timers
-    return () => {
-      clearTimeout(timeoutId);
-      if (intervalId) clearInterval(intervalId);
-    };
-  }, [text, delay, speed, onComplete]);
-
+function Tag({ children }) {
   return (
-    <span className="font-mono text-gray-300 leading-relaxed whitespace-pre-wrap">
-      {displayedText}
-      {!isComplete && <span className="animate-pulse text-orange-500 inline-block w-2 h-4 align-middle ml-0.5">█</span>}
+    <span className="inline-flex rounded-full border border-orange-500/20 bg-orange-500/[0.07] px-2.5 py-0.5 text-[10px] text-orange-200/80">
+      {children}
     </span>
   );
-};
+}
 
-// --- Data Constants ---
-
-const PROJECT_DATA = [
-  {
-    id: "PRJ-01",
-    title: "Business Dashboard for a Godrej Construction Plant",
-    type: "Enterprise BI Platform",
-    tech: "Next.js 14 | Supabase (Postgres) | Shadcn UI | TailwindCSS | SWR",
-    icon: <BarChart3 className="w-6 h-6 text-orange-500" />,
-    stats: [
-      { label: "MODULES", value: "12 ACTIVE" },
-      { label: "SYNC", value: "REAL-TIME" },
-      { label: "EFFORT", value: "~120 HOURS" }
-    ],
-    status: "OPERATIONAL",
-    desc: "A comprehensive Business Intelligence (BI) platform engineered for Godrej Construction. It digitizes site monitoring by tracking hindrances, drawings, and resource utilization in real time.",
-    logSections: [
-      {
-        header: "SYSTEM OVERVIEW",
-        content: "A centralized Business Intelligence (BI) platform designed to digitize the entire project monitoring lifecycle for Godrej Construction. The system eliminates manual tracking (spreadsheets/emails) by acting as a Single Source of Truth (SSOT) for all site data, ensuring data integrity and immediacy."
-      },
-      {
-        header: "CORE MODULES",
-        content: "1. Hindrances & Inputs: Tracks site-level delays with resolution dates.\n2. Drawings & Approvals: Manages design drawing logs and procurement requests.\n3. Plan vs Actual: Visualizes progress deviations in RCC pouring and financial expenditure.\n4. Tower Finish Dates: Calculates variance between planned and projected finish dates.\n5. Steel Stock: Monitors inventory by diameter (mm) and consumption in Metric Tons."
-      },
-      {
-        header: "TECHNICAL ARCHITECTURE",
-        content: "Built on Next.js 14 for Server-Side Rendering (SSR) performance. Utilizes Supabase (Backend-as-a-Service) for robust Postgres database management and Row-Level Security (RLS). Real-time data synchronization is achieved via SWR hooks, ensuring instant updates across Admin, Engineer, and Contractor interfaces."
-      },
-      {
-        header: "IMPACT ANALYSIS",
-        content: "Transformed reactive management into proactive control. The 'Tower Finish Dates' module allows management to identify schedule slippages (e.g., 72-day variance) instantly, while the Cash Flow module visualizes budget variances in real time."
-      }
-    ]
-  },
-  {
-    id: "PRJ-02",
-    title: "A YOLOv8-Based System for Automated Military Target Recognition and Surveillance",
-    type: "Computer Vision / Edge AI",
-    tech: "Python | YOLOv8 | PyTorch | OpenCV | MoviePy | Google Colab T4",
-    icon: <Eye className="w-6 h-6 text-red-500" />,
-    stats: [
-      { label: "mAP", value: "0.88" },
-      { label: "PRECISION", value: "0.91" },
-      { label: "SPEED", value: "45ms/frame" }
-    ],
-    status: "OFFLINE",
-    desc: "A real-time surveillance system designed to automate the classification of 12 types of military assets utilizing YOLOv8 for high-speed detection.",
-    logSections: [
-      {
-        header: "MISSION OBJECTIVE",
-        content: "To automate the identification and classification of defense-related objects in complex environments (camouflage, low light, dynamic backgrounds) where traditional methods fail."
-      },
-      {
-        header: "MODEL ARCHITECTURE",
-        content: "Leverages the YOLOv8 architecture (Anchor-Free, Decoupled Head) for its superior speed-accuracy trade-off. The model was fine-tuned on a custom dataset of ~3,000 images across 12 classes (Soldier, Tank, Aircraft, Missile, Warship, etc.) using NVIDIA T4 GPUs."
-      },
-      {
-        header: "PERFORMANCE METRICS",
-        content: "Achieved Mean Average Precision (mAP) of 0.88, Precision of 0.91, and Recall of 0.89. Inference speed clocked at ~45ms/frame (22 FPS), making it viable for real-time video surveillance."
-      },
-      {
-        header: "COMPARATIVE ANALYSIS",
-        content: "Outperformed Faster R-CNN (high latency of 85ms) and standard CNNs (80% accuracy but no localization). YOLOv8 demonstrated superior robustness in detecting small, overlapping, and camouflaged targets."
-      }
-    ]
-  },
-  {
-    id: "PRJ-03",
-    title: "Autoencoder-Based Compression and Reconstruction of Hubble Telescope Images",
-    type: "Deep Learning / Autoencoders",
-    tech: "Python | TensorFlow | Keras | Autoencoders | VGG Perceptual Loss",
-    icon: <Globe className="w-6 h-6 text-gray-400" />,
-    stats: [
-      { label: "FIDELITY", value: "HIGH" },
-      { label: "LOSS FN", value: "COMPOSITE" }
-    ],
-    status: "ARCHIVED",
-    desc: "A neural compression system developed to efficiently encode and reconstruct high-resolution astronomical data using autoencoders.",
-    logSections: [
-      {
-        header: "PROJECT SUMMARY",
-        content: "Addressed the challenge of storing massive astronomical datasets by developing an autoencoder-based compression system specifically for Hubble Telescope imagery."
-      },
-      {
-        header: "METHODOLOGY",
-        content: "Trained a deep autoencoder using a composite loss function combining Mean Squared Error (MSE), Structural Similarity (SSIM), and VGG-based Perceptual Loss. This approach ensures that both pixel-level accuracy and high-level structural details (stars, nebulae) are preserved during compression."
-      },
-      {
-        header: "OUTCOME",
-        content: "Achieved high-fidelity reconstruction with significant file size reduction, demonstrating the viability of neural compression for scalable astronomical data management."
-      }
-    ]
-  },
-  {
-    id: "PRJ-04",
-    title: "CodeMind LMS Platform",
-    type: "Full Stack Web App",
-    tech: "MongoDB | Express.js | React.js | Node.js | Redux",
-    icon: <Cpu className="w-6 h-6 text-orange-400" />,
-    stats: [
-      { label: "UX", value: "RESPONSIVE" },
-      { label: "SECURITY", value: "RBAC" }
-    ],
-    status: "DEPLOYED",
-    desc: "A responsive e-learning platform inspired by Udemy, designed to facilitate course browsing and user interaction.",
-    logSections: [
-      {
-        header: "PLATFORM OVERVIEW",
-        content: "A robust, full-featured Learning Management System (LMS) facilitating a seamless online learning experience. Supports video-based courses, quizzes, and instructor-student interaction."
-      },
-      {
-        header: "KEY FEATURES",
-        content: "• Instructor Dashboard: Course creation, video uploads, and pricing models.\n• Student Portal: Course browsing, purchasing, and real-time progress tracking.\n• Security: Implemented secure authentication with Role-Based Access Control (RBAC)."
-      },
-      {
-        header: "FRONTEND ARCHITECTURE",
-        content: "Built on the MERN stack for high performance. Designed intuitive user flows and responsive layouts to ensure accessibility across devices."
-      }
-    ]
-  },
-  {
-    id: "PRJ-05",
-    title: "Img Forgery Detection",
-    type: "Forensic Analysis / CNN",
-    tech: "Python | OpenCV | CNN | NumPy | ELA | 2D-DCT",
-    icon: <ShieldCheck className="w-6 h-6 text-red-400" />,
-    stats: [
-      { label: "METHOD", value: "PASSIVE" },
-      { label: "TARGET", value: "SPLICING" }
-    ],
-    status: "OFFLINE",
-    desc: "A forensic analysis tool designed to identify digital image tampering using passive forensic techniques and CNNs.",
-    logSections: [
-      {
-        header: "SYSTEM SUMMARY",
-        content: "Built a detection system focused on identifying malicious alterations in digital images, such as splicing, copy-move, and retouching."
-      },
-      {
-        header: "ALGORITHMIC APPROACH",
-        content: "Utilizes passive forensic techniques including Error Level Analysis (ELA) and 2D-DCT (Discrete Cosine Transform) analysis to highlight compression anomalies invisible to the naked eye."
-      },
-      {
-        header: "DEEP LEARNING INTEGRATION",
-        content: "Integrated a custom-trained Convolutional Neural Network (CNN) to automate the classification of forged vs. authentic images based on the artifacts revealed by ELA."
-      }
-    ]
-  },
-  {
-    id: "PRJ-06",
-    title: "Personal Portfolio",
-    type: "Frontend Perf. Engineering",
-    tech: "Next.js | React | Tailwind CSS | Framer Motion",
-    icon: <Code className="w-6 h-6 text-orange-300" />,
-    stats: [
-      { label: "LOAD TIME", value: "OPTIMIZED" },
-      { label: "SEO", value: "ENHANCED" }
-    ],
-    status: "ONLINE",
-    desc: "A responsive, high-performance portfolio website built to professionally showcase projects, research, and technical skills.",
-    logSections: [
-      {
-        header: "DESIGN PHILOSOPHY",
-        content: "Built with a 'Mobile-First' approach using Tailwind CSS to ensure a consistent, accessible design language across all devices."
-      },
-      {
-        header: "PERFORMANCE ENGINEERING",
-        content: "Leveraged Next.js for Server-Side Rendering (SSR) to ensure rapid First Contentful Paint (FCP) and optimized asset loading for superior SEO performance."
-      }
-    ]
-  }
-];
-
-const RESEARCH_DATA = [
-  {
-    id: "RES-001",
-    status: "ACCEPTED",
-    conference: "IEEE CONFERENCE",
-    title: "Enhancing Text-Specific Inpainting Using Diffusion Models and OCR",
-    abstract: "Combines Tesseract OCR for localization with Stable Diffusion for semantic inpainting to automate document redaction.",
-    contribution: "Demonstrated superior accuracy in text removal and background texture preservation compared to GANs.",
-    logSections: [
-      {
-        header: "ABSTRACT",
-        content: "Addressed the challenge of automated privacy protection by combining Optical Character Recognition (OCR) with Generative AI. The proposed pipeline uses Pytesseract for precise text localization and Stable Diffusion for semantic inpainting."
-      },
-      {
-        header: "METHODOLOGY",
-        content: "1. Text Region Detection: Tesseract extracts bounding box coordinates.\n2. Mask Generation: Binary masks are created for identified text regions.\n3. Diffusion Inpainting: Stable Diffusion fills masked areas based on context prompts."
-      },
-      {
-        header: "KEY FINDINGS",
-        content: "The approach effectively removes and replaces text in images with simple backgrounds. However, challenges persist with complex textures and distorted fonts, suggesting future work in better pre-processing and fine-tuned diffusion models."
-      }
-    ]
-  },
-  {
-    id: "RES-002",
-    status: "ACCEPTED",
-    conference: "IEEE CONFERENCE",
-    title: "Real-Time Person Re-Identification in CCTV Using YOLOv8 & ByteTrack",
-    abstract: "Unified 'two-pass' pipeline for tracking individuals across non-overlapping views using YOLOv8, ByteTrack, and OSNet.",
-    contribution: "Achieved 89.1% mAP and 95.2% Rank-1 accuracy with real-time throughput.",
-    logSections: [
-      {
-        header: "PROPOSED FRAMEWORK",
-        content: "Developed a unified pipeline integrating three state-of-the-art components:\n1. Detection: YOLOv8n for high-speed person detection.\n2. Tracking: ByteTrack for robust association under occlusion.\n3. Re-ID: OSNet-x1.0 for omni-scale feature embedding extraction."
-      },
-      {
-        header: "TWO-PASS ANALYSIS",
-        content: "Pass 1 performs detection and tracking to generate tracklets. Pass 2 extracts embeddings and performs cosine similarity matching against a target query. This decoupled approach allows for efficient post-hoc forensic analysis."
-      },
-      {
-        header: "RESULTS",
-        content: "The system achieved a Rank-1 accuracy of 95.2% and mAP of 89.1% on benchmark datasets. System throughput reached ~38 FPS on T4 GPUs, validating its suitability for real-time CCTV deployment."
-      }
-    ]
-  },
-  {
-    id: "RES-003",
-    status: "UNDER REVIEW",
-    conference: "IN PROCESS",
-    title: "Region-Aware Image Restoration via Segmentation-Based Diffusion",
-    abstract: "Novel pipeline using U-Net segmentation to create degradation masks, guiding Latent Diffusion only to specific areas.",
-    contribution: "Reduced inference time by >85% compared to full-image diffusion; eliminated hallucination artifacts.",
-    logSections: [
-      {
-        header: "ABSTRACT",
-        content: "Proposed a novel 'Region-Aware' pipeline to solve the computational inefficiency of using Diffusion models for image restoration. Instead of processing the entire image, this method uses a U-Net segmentation model to detect degraded regions (masks) and guides a Latent Diffusion model to repair only those specific areas."
-      },
-      {
-        header: "METHODOLOGY",
-        content: "1. Degradation Detection: A U-Net model predicts binary masks for corrupted regions (e.g., noise, blur).\n2. Guided Diffusion: The Stable Diffusion model is applied exclusively to the masked latent representations."
-      },
-      {
-        header: "PERFORMANCE",
-        content: "The approach reduces inference time by over 85% compared to full-image diffusion methods. Crucially, it prevents the 'hallucination' of artifacts in already pristine regions, ensuring higher fidelity (lower LPIPS scores) and practical usability."
-      }
-    ]
-  }
-];
-
-// --- Components ---
-
-const StatusBadge = ({ status }) => {
-  const getColors = (s) => {
-    if (s === "OPERATIONAL" || s === "ONLINE" || s === "DEPLOYED") 
-      return "text-orange-400 border-orange-400/30 bg-orange-400/10";
-    if (s === "ACCEPTED") 
-      return "text-orange-300 border-orange-300/30 bg-orange-300/10";
-    if (s === "LIVE_FEED") 
-      return "text-red-500 border-red-500/30 bg-red-500/10 animate-pulse";
-    if (s === "UNDER REVIEW" || s === "OFFLINE") 
-      return "text-gray-400 border-gray-400/30 bg-gray-400/10";
-    if (s === "ARCHIVED")
-      return "text-gray-500 border-gray-500/30 bg-gray-500/5";
-    return "text-orange-400 border-orange-400/30 bg-orange-400/10";
-  };
-
+function StatusPill({ status }) {
+  const accepted = status === "Published" || status === "Accepted";
   return (
-    <span className={`px-2 py-0.5 text-[10px] font-mono border ${getColors(status)} rounded uppercase tracking-wider`}>
-      [{status}]
+    <span
+      className={`inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider ${
+        accepted
+          ? "border-orange-500/40 bg-orange-500/10 text-orange-300"
+          : "border-white/15 bg-white/[0.04] text-gray-400"
+      }`}
+    >
+      <span className={`h-1.5 w-1.5 rounded-full ${accepted ? "bg-orange-400" : "bg-gray-500"}`} />
+      {status}
     </span>
   );
+}
+
+/* ---------- scroll-reveal presets ---------- */
+const EASE = [0.22, 1, 0.36, 1];
+const VIEW = { once: true, margin: "-80px" };
+
+const fadeUp = (i = 0) => ({
+  initial: { opacity: 0, y: 28 },
+  whileInView: { opacity: 1, y: 0 },
+  viewport: VIEW,
+  transition: { duration: 0.6, delay: i * 0.08, ease: EASE },
+});
+
+// Featured paper: rises, sharpens and settles to full size.
+const riseSharpen = {
+  initial: { opacity: 0, y: 48, scale: 0.96, filter: "blur(8px)" },
+  whileInView: { opacity: 1, y: 0, scale: 1, filter: "blur(0px)" },
+  viewport: VIEW,
+  transition: { duration: 0.85, ease: EASE },
 };
 
-const DetailPanel = ({ item, onClose }) => {
-  
-  // Disable body scroll when panel is open
+// Paper rows slide in from the right, one after another.
+const slideInRight = (i = 0) => ({
+  initial: { opacity: 0, x: 48 },
+  whileInView: { opacity: 1, x: 0 },
+  viewport: VIEW,
+  transition: { duration: 0.65, delay: 0.15 + i * 0.12, ease: EASE },
+});
+
+// Project cards tilt up into place.
+const tiltUp = (i = 0) => ({
+  initial: { opacity: 0, y: 40, rotateX: 12, filter: "blur(4px)" },
+  whileInView: { opacity: 1, y: 0, rotateX: 0, filter: "blur(0px)" },
+  viewport: VIEW,
+  transition: { duration: 0.7, delay: i * 0.1, ease: EASE },
+});
+
+/* Counts a metric up from zero the first time it scrolls into view.
+   Handles values such as "95.2%", "1,408-D", "38.6 FPS" or "12"; anything
+   that doesn't start with a number (e.g. "Vol. 16") is shown as is. */
+function CountUp({ value }) {
+  const ref = useRef(null);
+  const inView = useInView(ref, { once: true, margin: "-40px" });
+  const match = /^(\d[\d,]*(?:\.\d+)?)(.*)$/.exec(String(value));
+  const target = match ? parseFloat(match[1].replace(/,/g, "")) : 0;
+  const decimals = match && match[1].includes(".") ? match[1].split(".")[1].length : 0;
+  const useCommas = Boolean(match && match[1].includes(","));
+  const [n, setN] = useState(0);
+
   useEffect(() => {
-    const originalStyle = window.getComputedStyle(document.body).overflow;
-    document.body.style.overflow = 'hidden';
+    if (!match || !inView) return;
+    const controls = animate(0, target, { duration: 1.3, ease: EASE, onUpdate: setN });
+    return () => controls.stop();
+  }, [inView]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  if (!match) return <span ref={ref}>{value}</span>;
+  const shown = useCommas
+    ? n.toLocaleString("en-US", { minimumFractionDigits: decimals, maximumFractionDigits: decimals })
+    : n.toFixed(decimals);
+  return (
+    <span ref={ref}>
+      {shown}
+      {match[2]}
+    </span>
+  );
+}
+
+/* Sub-section heading with a rule that draws itself in on scroll. */
+function SubHeading({ icon: Icon, kicker, title, hint }) {
+  return (
+    <div className="mb-3">
+      <div className="flex flex-col justify-between gap-2 md:flex-row md:items-end">
+        <motion.div {...fadeUp(0)} className="flex items-center gap-3">
+          <Icon className="h-5 w-5 text-orange-400" />
+          <div>
+            <div className="text-[10px] font-semibold uppercase tracking-[0.22em] text-gray-500">
+              {kicker}
+            </div>
+            <h3 className="text-xl font-bold text-white md:text-2xl">{title}</h3>
+          </div>
+        </motion.div>
+        <motion.p {...fadeUp(1)} className="max-w-sm text-xs text-gray-500">
+          {hint}
+        </motion.p>
+      </div>
+      <motion.div
+        initial={{ scaleX: 0 }}
+        whileInView={{ scaleX: 1 }}
+        viewport={VIEW}
+        transition={{ duration: 1.1, ease: EASE }}
+        className="mt-3 h-px origin-left bg-gradient-to-r from-orange-500/70 via-white/10 to-transparent"
+      />
+    </div>
+  );
+}
+
+function ShowMore({ open, hiddenCount, total, noun, onToggle }) {
+  if (hiddenCount === 0) return null;
+  return (
+    <div className="mt-4 flex justify-center">
+      <button
+        type="button"
+        onClick={onToggle}
+        className="group inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.03] px-4 py-1.5 text-xs font-semibold text-gray-300 transition-colors hover:border-orange-500/50 hover:text-orange-300"
+      >
+        {open ? `Show fewer ${noun}` : `Show all ${total} ${noun}`}
+        <ChevronDown
+          className={`h-3.5 w-3.5 transition-transform duration-300 ${open ? "rotate-180" : ""}`}
+        />
+      </button>
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/*  RESEARCH (the star)                                                */
+/* ------------------------------------------------------------------ */
+
+function FeaturedPaper({ paper, onOpen }) {
+  return (
+    <motion.button
+      type="button"
+      {...riseSharpen}
+      onClick={() => onOpen(paper)}
+      className="group relative flex h-full w-full flex-col overflow-hidden rounded-2xl border border-orange-500/30 bg-gradient-to-br from-orange-500/[0.10] via-black/50 to-black/60 p-5 text-left backdrop-blur-md transition-colors duration-300 hover:border-orange-500/70 md:p-7"
+    >
+      <div className="pointer-events-none absolute -right-24 -top-24 h-64 w-64 rounded-full bg-orange-500/10 blur-3xl" />
+
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="text-[10px] font-semibold uppercase tracking-[0.22em] text-orange-400">
+          Featured paper
+        </span>
+        <span className="text-gray-700">·</span>
+        <StatusPill status={paper.status} />
+        <span className="text-[10px] uppercase tracking-widest text-gray-500">{paper.venue}</span>
+      </div>
+
+      <h4 className="mt-3 text-xl font-bold leading-snug text-white md:text-2xl">
+        {paper.title}
+      </h4>
+
+      <p className="mt-2 text-base font-medium text-orange-200/90 md:text-lg">{paper.pitch}</p>
+      <p className="mt-2 max-w-xl text-sm leading-relaxed text-gray-400">{paper.why}</p>
+
+      <div className="mt-5 grid grid-cols-3 gap-2 md:gap-3">
+        {(paper.metrics || []).slice(0, 3).map((m, i) => (
+          <motion.div
+            key={m.label}
+            initial={{ opacity: 0, y: 16 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={VIEW}
+            transition={{ duration: 0.5, delay: 0.35 + i * 0.12, ease: EASE }}
+            className="rounded-xl border border-white/10 bg-black/40 p-3"
+          >
+            <div className="text-xl font-bold tracking-tight text-orange-500 md:text-3xl">
+              <CountUp value={m.value} />
+            </div>
+            <div className="mt-0.5 text-[10px] uppercase tracking-wider text-gray-500">
+              {m.label}
+            </div>
+          </motion.div>
+        ))}
+      </div>
+
+      <div className="mt-auto flex flex-wrap items-center justify-between gap-3 pt-5">
+        <div className="flex flex-wrap gap-1.5">
+          {(paper.tags || []).map((t) => (
+            <Tag key={t}>{t}</Tag>
+          ))}
+        </div>
+        <span className="inline-flex items-center gap-1 text-xs font-semibold text-orange-400 transition-transform duration-300 group-hover:translate-x-1">
+          Read the breakdown <ArrowUpRight className="h-3.5 w-3.5" />
+        </span>
+      </div>
+    </motion.button>
+  );
+}
+
+function PaperRow({ paper, index, onOpen }) {
+  return (
+    <motion.button
+      type="button"
+      layout
+      {...slideInRight(index)}
+      exit={{ opacity: 0, y: -8 }}
+      onClick={() => onOpen(paper)}
+      className="group flex w-full flex-col rounded-xl border border-white/10 bg-black/40 p-4 text-left backdrop-blur-md transition-colors duration-300 hover:border-orange-500/50 md:p-5"
+    >
+      <div className="flex flex-wrap items-center gap-2">
+        <StatusPill status={paper.status} />
+        <span className="text-[10px] uppercase tracking-widest text-gray-500">{paper.venue}</span>
+      </div>
+      <h4 className="mt-2 text-sm font-bold leading-snug text-white transition-colors group-hover:text-orange-100 md:text-base">
+        {paper.title}
+      </h4>
+      <p className="mt-1 text-xs leading-relaxed text-orange-200/80 md:text-sm">{paper.pitch}</p>
+      <div className="mt-3 flex items-center justify-between gap-3">
+        {paper.metrics?.length ? (
+          <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
+            {paper.metrics.slice(0, 2).map((m) => (
+              <div key={m.label} className="flex items-baseline gap-1.5">
+                <span className="text-lg font-bold text-orange-500">
+                  <CountUp value={m.value} />
+                </span>
+                <span className="text-[10px] uppercase tracking-wider text-gray-500">{m.label}</span>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <span />
+        )}
+        <ArrowUpRight className="h-4 w-4 text-gray-600 transition-all duration-300 group-hover:translate-x-0.5 group-hover:text-orange-400" />
+      </div>
+    </motion.button>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/*  PROJECTS (supporting act)                                          */
+/* ------------------------------------------------------------------ */
+
+function ProjectCard({ project, index, onOpen }) {
+  const Icon = project.icon;
+  return (
+    <motion.button
+      type="button"
+      layout
+      {...tiltUp(index)}
+      exit={{ opacity: 0, scale: 0.97 }}
+      onClick={() => onOpen(project)}
+      className="group flex h-full w-full flex-col rounded-xl border border-white/10 bg-black/40 p-4 text-left backdrop-blur-md transition-colors duration-300 hover:border-orange-500/50 md:p-5"
+    >
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-2">
+          <span className="rounded-md border border-white/10 bg-white/[0.04] p-1.5">
+            <Icon className="h-4 w-4 text-orange-400" />
+          </span>
+          <span className="text-[10px] font-semibold uppercase tracking-[0.16em] text-gray-500">
+            {project.role}
+          </span>
+        </div>
+        <ArrowUpRight className="h-4 w-4 text-gray-600 transition-all duration-300 group-hover:translate-x-0.5 group-hover:text-orange-400" />
+      </div>
+
+      <h4 className="mt-3 text-base font-bold leading-snug text-white transition-colors group-hover:text-orange-100">
+        {project.title}
+      </h4>
+      <p className="mt-1.5 text-sm leading-relaxed text-gray-400">{project.pitch}</p>
+
+      <div className="mt-auto pt-4">
+        <div className="flex flex-wrap gap-x-4 gap-y-1 border-t border-white/[0.06] pt-3">
+          {project.metrics?.length
+            ? project.metrics.slice(0, 3).map((m) => (
+                <div key={m.label} className="flex items-baseline gap-1">
+                  <span className="text-sm font-bold text-orange-500">
+                    <CountUp value={m.value} />
+                  </span>
+                  <span className="text-[10px] uppercase tracking-wider text-gray-500">{m.label}</span>
+                </div>
+              ))
+            : (project.tech || []).slice(0, 4).map((t) => (
+                <span key={t} className="text-[10px] uppercase tracking-wider text-gray-500">
+                  {t}
+                </span>
+              ))}
+        </div>
+      </div>
+    </motion.button>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/*  DETAIL PANEL (kept from the old structure, restyled)               */
+/* ------------------------------------------------------------------ */
+
+function DetailPanel({ item, onClose }) {
+  useEffect(() => {
+    const original = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const onKey = (e) => e.key === "Escape" && onClose();
+    window.addEventListener("keydown", onKey);
     return () => {
-      document.body.style.overflow = originalStyle;
+      document.body.style.overflow = original;
+      window.removeEventListener("keydown", onKey);
     };
-  }, []);
+  }, [onClose]);
+
+  const isPaper = Boolean(item.venue);
 
   return (
-    <motion.div 
+    <motion.aside
       initial={{ x: "100%" }}
       animate={{ x: 0 }}
       exit={{ x: "100%" }}
-      transition={{ type: "spring", stiffness: 300, damping: 30 }}
-      className="fixed inset-y-0 right-0 w-full md:w-[600px] bg-[#050505] border-l border-orange-900/50 shadow-[0_0_50px_rgba(0,0,0,0.8)] z-[9999] flex flex-col"
+      transition={{ type: "spring", stiffness: 300, damping: 32 }}
+      className="fixed inset-y-0 right-0 z-[9999] flex w-full flex-col border-l border-white/10 bg-[#0b0b0b] shadow-[0_0_60px_rgba(0,0,0,0.8)] md:w-[560px]"
+      role="dialog"
+      aria-label={item.title}
     >
-      {/* Panel Header */}
-      <div className="p-6 md:p-8 border-b border-gray-800 bg-[#050505] relative z-10">
-        <div className="flex justify-between items-start">
+      <div className="border-b border-white/10 p-5 md:p-7">
+        <div className="flex items-start justify-between gap-4">
           <div>
-            <div className="text-[10px] text-orange-500 font-mono tracking-widest mb-2 flex items-center gap-2">
-              <Terminal className="w-3 h-3" />
-              SYSTEM_LOG // DETAILED_VIEW
+            <div className="mb-2 flex flex-wrap items-center gap-2">
+              {isPaper ? (
+                <>
+                  <StatusPill status={item.status} />
+                  <span className="text-[10px] uppercase tracking-widest text-gray-500">
+                    {item.venue}
+                  </span>
+                </>
+              ) : (
+                <span className="text-[10px] font-semibold uppercase tracking-[0.18em] text-orange-400">
+                  {item.role}
+                </span>
+              )}
             </div>
-            <h2 className="text-2xl md:text-3xl font-bold text-white leading-tight mb-2">{item.title}</h2>
-            {item.tech && (
-              <div className="font-mono text-[10px] text-gray-500 break-words max-w-md">
-                {`> TECH_STACK: [${item.tech}]`}
+            <h2 className="text-xl font-bold leading-snug text-white md:text-2xl">{item.title}</h2>
+            <p className="mt-2 text-sm font-medium text-orange-200/90">{item.pitch}</p>
+            {item.links?.length > 0 && (
+              <div className="mt-4 flex flex-wrap gap-2">
+                {item.links.map((l) => (
+                  <a
+                    key={l.href}
+                    href={l.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 rounded-full border border-orange-500/40 bg-orange-500/10 px-3 py-1 text-xs font-semibold text-orange-300 transition-colors hover:bg-orange-500/20"
+                  >
+                    {l.label} <ArrowUpRight className="h-3 w-3" />
+                  </a>
+                ))}
               </div>
             )}
           </div>
-          <button 
+          <button
+            type="button"
             onClick={onClose}
-            className="p-2 hover:bg-gray-800 rounded-full transition-colors text-gray-400 hover:text-white border border-transparent hover:border-gray-700"
+            aria-label="Close"
+            className="rounded-full p-2 text-gray-400 transition-colors hover:bg-white/10 hover:text-white"
           >
-            <X className="w-5 h-5" />
+            <X className="h-5 w-5" />
           </button>
         </div>
       </div>
 
-      {/* Panel Content - data-lenis-prevent is CRITICAL here */}
-      <div 
-        className="flex-grow overflow-y-auto p-6 md:p-8 scrollbar-thin scrollbar-thumb-gray-800 scrollbar-track-transparent overscroll-contain"
-        data-lenis-prevent="true"
-      >
-        <div className="space-y-8 pb-12">
-          
-          <div className="bg-gray-900/30 p-4 rounded border border-gray-800/50 flex flex-wrap gap-4 items-center justify-between">
-            <div className="flex items-center gap-4">
-              <div className="text-xs text-gray-500 font-mono">CURRENT STATUS:</div>
-              <StatusBadge status={item.status} />
-            </div>
-            <div className="text-xs text-gray-500 font-mono">ID: {item.id}</div>
-          </div>
-
-          <div className="space-y-8">
-            {item.logSections && item.logSections.map((section, idx) => (
-              <div key={idx}>
-                <h3 className="text-xs font-mono text-orange-500 mb-2 flex items-center gap-2">
-                  <span className="w-1.5 h-1.5 bg-orange-500 rounded-full" />
-                  {`// ${section.header}`}
-                </h3>
-                <div className="pl-4 border-l border-gray-800">
-                  <TypewriterBlock 
-                    text={section.content} 
-                    speed={15} 
-                    delay={idx * 300} 
-                  />
-                </div>
+      <div className="flex-grow overflow-y-auto overscroll-contain p-5 md:p-7" data-lenis-prevent="true">
+        {item.metrics?.length > 0 && (
+          <div className="mb-5 grid grid-cols-2 gap-2 sm:grid-cols-3">
+            {item.metrics.map((m) => (
+              <div key={m.label} className="rounded-xl border border-white/10 bg-white/[0.03] p-3">
+                <div className="text-lg font-bold text-orange-500">{m.value}</div>
+                <div className="text-[10px] uppercase tracking-wider text-gray-500">{m.label}</div>
               </div>
             ))}
           </div>
+        )}
 
-          {item.stats && (
-            <div className="pt-6 border-t border-gray-800/50">
-              <h3 className="text-xs font-mono text-orange-500 mb-4">
-                {`// SYSTEM_METRICS`}
-              </h3>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                {item.stats.map((stat, idx) => (
-                  <div key={idx} className="bg-black/40 p-3 rounded border border-gray-800 flex justify-between items-center">
-                    <span className="text-[10px] text-gray-500 font-mono">{stat.label}</span>
-                    <span className="text-xs text-orange-200 font-mono">{stat.value}</span>
-                  </div>
-                ))}
-              </div>
+        {item.why && (
+          <div className="rounded-xl border-l-2 border-orange-500 bg-orange-500/[0.06] p-4">
+            <div className="text-[10px] font-semibold uppercase tracking-[0.2em] text-orange-400">
+              Why it matters
             </div>
-          )}
-
-        </div>
-      </div>
-
-      <div className="p-4 border-t border-gray-800 bg-[#050505] text-[10px] text-gray-600 font-mono text-center flex justify-between px-8">
-         <span>LOG_ID: {Math.random().toString(36).substr(2, 9).toUpperCase()}</span>
-         <span>SESSION: ACTIVE</span>
-      </div>
-    </motion.div>
-  );
-};
-
-const ProjectCard = ({ project, index, onSelect }) => {
-  return (
-    <motion.div 
-      layoutId={`card-${project.id}`}
-      custom={index}
-      initial="hidden"
-      whileInView="visible"
-      viewport={{ once: true, margin: "-50px" }}
-      variants={simpleScaleVariants}
-      onClick={() => onSelect(project)}
-      whileHover={{ scale: 1.03, boxShadow: "0 0 20px rgba(249,115,22,0.3)", borderColor: "rgba(249,115,22,0.8)" }}
-      className="bg-gray-900 p-6 rounded-lg border border-gray-700 transition-all duration-300 cursor-pointer group flex flex-col h-full relative overflow-hidden"
-    >
-      {/* Click Hint Overlay */}
-      <div className="absolute top-3 right-3 opacity-0 group-hover:opacity-100 transition-opacity duration-300 z-20 flex items-center gap-1 text-[10px] text-orange-400 font-mono bg-black/80 px-2 py-1 rounded border border-orange-500/30">
-        <span className="animate-pulse">View Log</span>
-        <Maximize2 className="w-3 h-3" />
-      </div>
-
-      {/* Header */}
-      <div className="flex justify-between items-start mb-4">
-        <div className="flex items-center gap-3">
-          <div className="p-2 bg-gray-800 rounded-md border border-gray-700 group-hover:bg-gray-800/80 transition-colors">
-            {project.icon}
+            <p className="mt-1 text-sm leading-relaxed text-gray-300">{item.why}</p>
           </div>
-          <div>
-            <h3 className="text-xl font-bold text-white tracking-tight group-hover:text-orange-100">{project.title}</h3>
-            <div className="text-[10px] text-gray-500 font-mono tracking-widest mt-1">ID: {project.id}</div>
-          </div>
-        </div>
-        <StatusBadge status={project.status} />
-      </div>
+        )}
 
-      {/* Body */}
-      <div className="flex-grow flex flex-col gap-4">
-        {/* Type & Stack */}
-        <div className="space-y-2">
-          <div className="text-xs text-orange-500 font-mono flex items-center gap-1">
-            <Terminal className="w-3 h-3" />
-            <span className="truncate opacity-80">{project.type}</span>
-          </div>
-          <div className="p-2 bg-black/40 border border-gray-800 rounded font-mono text-[10px] text-gray-400 leading-relaxed break-words">
-            {`> ${project.tech}`}
-          </div>
-        </div>
-
-        {/* Description */}
-        <p className="text-sm text-gray-400 leading-relaxed line-clamp-3 group-hover:text-gray-300 transition-colors">
-          {project.desc}
-        </p>
-
-        {/* Metrics Grid */}
-        <div className="mt-auto grid grid-cols-2 gap-2 pt-2 border-t border-gray-800/50">
-          {project.stats.map((stat, idx) => (
-            <div key={idx} className="bg-[#0a0a0a]/50 p-2 border border-gray-800 rounded group-hover:border-orange-500/20 transition-colors">
-              <div className="text-[9px] text-gray-500 font-mono uppercase mb-0.5">{stat.label}</div>
-              <div className="text-xs text-orange-500/90 font-mono font-medium">{stat.value}</div>
+        <div className="mt-6 space-y-5 pb-8">
+          {(item.sections || []).map((s) => (
+            <div key={s.header}>
+              <h3 className="mb-1.5 text-xs font-semibold uppercase tracking-[0.18em] text-orange-400">
+                {s.header}
+              </h3>
+              <p className="whitespace-pre-line text-sm leading-relaxed text-gray-400">{s.content}</p>
             </div>
           ))}
+
+          <div className="flex flex-wrap gap-1.5 border-t border-white/10 pt-4">
+            {(item.tags || item.tech || []).map((t) => (
+              <Tag key={t}>{t}</Tag>
+            ))}
+          </div>
         </div>
       </div>
-      
-      {/* Click To Know More Footer */}
-      <div className="mt-4 pt-3 border-t border-gray-800 flex justify-end items-center gap-1 text-xs text-orange-500/70 group-hover:text-orange-400 font-mono opacity-0 group-hover:opacity-100 transition-all transform translate-y-2 group-hover:translate-y-0">
-        <span>Initialize Log</span>
-        <ChevronRight className="w-3 h-3" />
-      </div>
-    </motion.div>
+    </motion.aside>
   );
-};
+}
 
-const ResearchLog = ({ item, index, onSelect }) => {
-  return (
-    <motion.div 
-      custom={index}
-      initial="hidden"
-      whileInView="visible"
-      viewport={{ once: true, margin: "-50px" }}
-      variants={simpleScaleVariants}
-      onClick={() => onSelect(item)}
-      whileHover={{ scale: 1.02, boxShadow: "0 0 20px rgba(249,115,22,0.2)", borderColor: "rgba(249,115,22,0.6)" }}
-      className="bg-gray-900 p-6 rounded-lg border border-gray-700 transition transform group relative cursor-pointer"
-    >
-       {/* Click Hint Overlay */}
-       <div className="absolute top-3 right-3 opacity-0 group-hover:opacity-100 transition-opacity duration-300 z-20 flex items-center gap-1 text-[10px] text-orange-400 font-mono bg-black/80 px-2 py-1 rounded border border-orange-500/30">
-        <span className="animate-pulse">View Abstract</span>
-        <Maximize2 className="w-3 h-3" />
-      </div>
+/* ------------------------------------------------------------------ */
+/*  SECTION                                                            */
+/* ------------------------------------------------------------------ */
 
-      <div className="flex flex-col md:flex-row md:items-baseline gap-2 md:gap-4 mb-3">
-        <StatusBadge status={item.status} />
-        <span className="text-[10px] text-gray-500 font-mono tracking-widest uppercase">{item.conference}</span>
-      </div>
-      
-      <h4 className="text-lg md:text-xl text-white font-bold mb-3 group-hover:text-orange-400 transition-colors">
-        {item.title}
-      </h4>
+export default function Projects({ addToRefs }) {
+  const sectionRef = useRef(null);
+  const [selected, setSelected] = useState(null);
+  const [showAllResearch, setShowAllResearch] = useState(false);
+  const [showAllProjects, setShowAllProjects] = useState(false);
+  const [mounted, setMounted] = useState(false);
 
-      <div className="grid md:grid-cols-[1fr_auto] gap-4">
-        <div className="space-y-2">
-          <p className="text-sm text-gray-400 leading-relaxed">
-            <span className="text-gray-600 font-mono text-xs mr-2 block mb-1">{'> ABSTRACT:'}</span>
-            {item.abstract}
-          </p>
-          <p className="text-sm text-gray-300 leading-relaxed pt-2 border-t border-gray-800/50 mt-2">
-            <span className="text-orange-500 font-mono text-xs mr-2 block mb-1">{'> KEY CONTRIBUTION:'}</span>
-            {item.contribution}
-          </p>
-        </div>
-      </div>
-    </motion.div>
-  );
-};
-
-const SectionHeading = ({ icon, title, subtitle }) => {
-  return (
-    <motion.div 
-      className="flex flex-col items-center gap-3 mb-12 group cursor-default"
-      whileHover={{ scale: 1.05 }}
-    >
-      <motion.div 
-        className="p-2 bg-transparent rounded-lg"
-        whileHover={{ 
-          filter: "drop-shadow(0 0 8px rgba(249,115,22,0.8))",
-          scale: 1.1
-        }}
-      >
-        {React.cloneElement(icon, { className: "w-8 h-8 text-white group-hover:text-orange-500 transition-colors" })}
-      </motion.div>
-      <motion.h2 
-        className="text-3xl text-white font-semibold tracking-wide group-hover:text-orange-500 transition-colors duration-300"
-        whileHover={{ 
-            textShadow: "0 0 8px rgba(249,115,22,0.5)"
-        }}
-      >
-        {title}
-      </motion.h2>
-      <div className="h-1 w-16 bg-orange-500 rounded-full mt-2 group-hover:shadow-[0_0_15px_#f97316] transition-shadow"></div>
-      <motion.div 
-        className="mt-4"
-        whileHover={{ scale: 1.05 }}
-      >
-        {subtitle}
-      </motion.div>
-    </motion.div>
-  );
-};
-
-const StatsBar = ({ count }) => {
-  const [currentTime, setCurrentTime] = useState(new Date().toLocaleTimeString());
-
+  useEffect(() => setMounted(true), []);
   useEffect(() => {
-    const interval = setInterval(() => setCurrentTime(new Date().toLocaleTimeString()), 1000);
-    return () => clearInterval(interval);
-  }, []);
+    if (sectionRef.current && addToRefs) addToRefs(sectionRef.current);
+  }, [addToRefs]);
 
-  return (
-    <div className="flex flex-wrap items-center justify-center gap-4 md:gap-8 text-[10px] md:text-xs font-mono text-gray-500 bg-gray-900/50 px-6 py-2 rounded-full border border-gray-800/50">
-      <span>[TOTAL_MODULES: {count}]</span>
-      <span>[SYS_TIME: {currentTime}]</span>
-      <span className="text-orange-500/80">[STATUS: ONLINE]</span>
-    </div>
-  );
-};
+  const [featured, ...otherPapers] = RESEARCH;
+  const visiblePapers = showAllResearch ? otherPapers : otherPapers.filter((p) => p.onLinkedIn);
+  const hiddenPapers = otherPapers.filter((p) => !p.onLinkedIn).length;
 
-const Projects = ({ addToRefs }) => {
-  const [selectedItem, setSelectedItem] = useState(null);
-  const sectionRef = useRef(null); 
+  const visibleProjects = showAllProjects ? PROJECTS : PROJECTS.filter((p) => p.onLinkedIn);
+  const hiddenProjects = PROJECTS.filter((p) => !p.onLinkedIn).length;
 
-  // Parallax Logic - Horizontal Scroll from Right to Left
+  // Scroll-linked motion across the whole section.
   const { scrollYProgress } = useScroll({
     target: sectionRef,
-    offset: ["start end", "end start"] 
+    offset: ["start end", "end start"],
   });
-
-  // Map the scroll progress to x-axis translation (Move LEFT as you scroll DOWN)
-  // Range is 40% to -40% to provide a fast parallax speed
-  const backgroundX = useTransform(scrollYProgress, [0, 1], ["40%", "-40%"]); 
-
-  const [mounted, setMounted] = useState(false);
-  useEffect(() => {
-    setMounted(true);
-  }, []);
-
-  const handleRef = (el) => {
-    if (el) {
-        sectionRef.current = el;
-        if (typeof addToRefs === 'function') {
-            addToRefs(el);
-        }
-    }
-  };
+  // Parallax background (kept from the old design): the image slides right-to-left
+  // as you scroll down.
+  const backgroundX = useTransform(scrollYProgress, [0, 1], ["40%", "-40%"]);
+  // The header drifts a little slower than the page and fades as it leaves.
+  const headerY = useTransform(scrollYProgress, [0, 0.45], [40, -20]);
+  // Soft orange glow that travels down the section with the scroll.
+  const glowY = useTransform(scrollYProgress, [0, 1], ["-10%", "80%"]);
 
   return (
-    <section 
-      id="projects" 
-      ref={handleRef}
-      className="min-h-screen relative overflow-hidden" 
+    // reducedMotion="user": visitors who ask their OS for less motion get none of this.
+    <MotionConfig reducedMotion="user">
+    <section
+      id="projects"
+      ref={sectionRef}
+      className="relative isolate overflow-hidden bg-[#090909] text-gray-200"
     >
-      {/* 1. Base Black Background */}
-      <div className="absolute inset-0 w-full h-full bg-[#050505] -z-50" /> 
-      
-      {/* 2. Parallax Image Layer */}
-      {/* Note: 'scale: 1.2' helps prevent whitespace at edges during the parallax movement */}
-      <motion.div 
-        className="absolute inset-y-0 left-[-40%] w-[180%] h-full -z-40 pointer-events-none opacity-60" 
+      {/* 1. Parallax image layer (wider than the section so the edges never show) */}
+      <motion.div
+        className="pointer-events-none absolute inset-y-0 left-[-40%] -z-20 h-full w-[180%] opacity-60"
         style={{ x: backgroundX }}
       >
-         <div 
-            className="w-full h-full bg-cover bg-center"
-            style={{ 
-              backgroundImage: "url('https://png.pngtree.com/thumb_back/fh260/background/20241227/pngtree-dark-data-analytics-dashboard-black-background-image_16870487.jpg')",
-            }}
-         />
+        <div
+          className="h-full w-full bg-cover bg-center"
+          style={{
+            backgroundImage:
+              "url('https://png.pngtree.com/thumb_back/fh260/background/20241227/pngtree-dark-data-analytics-dashboard-black-background-image_16870487.jpg')",
+          }}
+        />
       </motion.div>
 
-      {/* 3. Gradient Overlay */}
-      <div className="absolute inset-0 z-[-30] bg-[radial-gradient(ellipse_at_top_right,_var(--tw-gradient-stops))] from-orange-900/10 via-[#050505]/50 to-[#050505] pointer-events-none" />
+      {/* 2. Overlays: darken for legibility, travelling glow, grid (as in Education) */}
+      <div className="pointer-events-none absolute inset-0 -z-10 bg-[#090909]/75" />
+      <motion.div
+        className="pointer-events-none absolute right-[-10%] -z-10 h-[520px] w-[520px] rounded-full bg-orange-500/[0.07] blur-3xl"
+        style={{ top: glowY }}
+      />
+      <div className="pointer-events-none absolute inset-0 -z-10 bg-gradient-to-b from-black/40 via-transparent to-black/70" />
+      <div className="pointer-events-none absolute inset-0 -z-10 opacity-[0.035] bg-[linear-gradient(to_right,#ffffff_1px,transparent_1px),linear-gradient(to_bottom,#ffffff_1px,transparent_1px)] bg-[size:72px_72px]" />
 
-      <div className="relative z-10 max-w-7xl mx-auto px-6 py-12 md:px-10 md:py-16">
-        
-        {/* Main Header Block */}
-        <div className="flex flex-col items-center justify-center mb-16 space-y-6">
-           <div className="text-center">
-              <motion.h1 
-                className="text-5xl md:text-6xl font-bold tracking-tight inline-block cursor-default"
-                initial="initial"
-                whileHover="hover"
-                variants={{
-                  initial: { scale: 1 },
-                  hover: { scale: 1.05 }
-                }}
-                transition={{ type: "spring", stiffness: 300, damping: 15 }}
-              >
-                <motion.span 
-                  variants={{ 
-                    initial: { color: "#f97316" }, 
-                    hover: { color: "#ffffff" }    
-                  }}
-                  transition={{ duration: 0.3 }}
-                >
-                  Projects
-                </motion.span>
-                {" "}
-                <motion.span 
-                  variants={{ 
-                    initial: { color: "#ffffff" }, 
-                    hover: { color: "#f97316" }    
-                  }}
-                  transition={{ duration: 0.3 }}
-                >
-                  &
-                </motion.span>
-                {" "}
-                <motion.span 
-                  variants={{ 
-                    initial: { color: "#f97316" }, 
-                    hover: { color: "#ffffff" }    
-                  }}
-                  transition={{ duration: 0.3 }}
-                >
-                  Research
-                </motion.span>
-              </motion.h1>
-           </div>
-        </div>
-
-        {/* Section 1: Projects */}
-        <div className="mb-24">
-          <SectionHeading 
-            icon={<Layers />} 
-            title="Projects" 
-            subtitle={<StatsBar count="06" />}
+      <div className="relative z-10 mx-auto max-w-7xl px-5 pb-12 pt-20 md:px-10 md:pb-16 md:pt-24">
+        {/* Same heading style as Achievements & Certifications; it drifts
+            slightly slower than the page as you scroll. */}
+        <motion.header style={{ y: headerY }}>
+          <SectionTitle
+            left="Research"
+            right="Projects"
+            subtitle="I start from the problem and the people who have it, then measure what changed. Research that proves an idea, and products that put it to work."
           />
+        </motion.header>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {PROJECT_DATA.map((project, index) => (
-              <ProjectCard 
-                key={project.id} 
-                project={project} 
-                index={index} 
-                onSelect={setSelectedItem}
-              />
-            ))}
+        {/* ---------------- Research ---------------- */}
+        <SubHeading
+          icon={FileText}
+          kicker={`Publications · ${String(RESEARCH.length).padStart(2, "0")}`}
+          title="Research"
+          hint="Select a paper to read the problem, approach and results."
+        />
+
+        <div className="grid gap-3 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
+          <FeaturedPaper paper={featured} onOpen={setSelected} />
+          <div className="flex flex-col gap-3">
+            <AnimatePresence initial={false}>
+              {visiblePapers.map((p, i) => (
+                <PaperRow key={p.id} paper={p} index={i} onOpen={setSelected} />
+              ))}
+            </AnimatePresence>
           </div>
         </div>
+        <ShowMore
+          open={showAllResearch}
+          hiddenCount={hiddenPapers}
+          total={RESEARCH.length}
+          noun="papers"
+          onToggle={() => setShowAllResearch((v) => !v)}
+        />
 
-        {/* Section 2: Research Log */}
-        <div className="pb-12">
-          <SectionHeading 
-            icon={<FileText />} 
-            title="Research Work" 
-            subtitle={<StatsBar count="03" />}
+        {/* ---------------- Projects ---------------- */}
+        <div className="mt-14">
+          <SubHeading
+            icon={Layers}
+            kicker={`Beyond research · ${String(PROJECTS.length).padStart(2, "0")}`}
+            title="Projects"
+            hint="Products built end to end: who they serve and what they changed."
           />
-
-          <div className="grid gap-6">
-            {RESEARCH_DATA.map((item, index) => (
-              <ResearchLog 
-                key={item.id} 
-                item={item} 
-                index={index} 
-                onSelect={setSelectedItem}
-              />
-            ))}
-          </div>
         </div>
 
+        <motion.div
+          layout
+          className="grid gap-3 md:grid-cols-2 lg:grid-cols-3"
+          style={{ perspective: 1000 }}
+        >
+          <AnimatePresence initial={false}>
+            {visibleProjects.map((p, i) => (
+              <ProjectCard key={p.id} project={p} index={i % 3} onOpen={setSelected} />
+            ))}
+          </AnimatePresence>
+        </motion.div>
+        <ShowMore
+          open={showAllProjects}
+          hiddenCount={hiddenProjects}
+          total={PROJECTS.length}
+          noun="projects"
+          onToggle={() => setShowAllProjects((v) => !v)}
+        />
       </div>
-      
-      {/* Footer */}
-      <footer className="relative z-10 mt-12 text-center border-t border-gray-800 pt-8 pb-4">
-      </footer>
 
-      {/* Detail Panel Overlay */}
-      {mounted && createPortal(
-        <AnimatePresence>
-          {selectedItem && (
-            <>
-              <motion.div 
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                exit={{ opacity: 0 }}
-                onClick={() => setSelectedItem(null)}
-                className="fixed inset-0 bg-black/60 backdrop-blur-sm z-[9998]"
-              />
-              <DetailPanel 
-                item={selectedItem} 
-                onClose={() => setSelectedItem(null)} 
-              />
-            </>
-          )}
-        </AnimatePresence>,
-        document.body
-      )}
-
+      {mounted &&
+        createPortal(
+          <AnimatePresence>
+            {selected && (
+              <>
+                <motion.div
+                  key="backdrop"
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                  onClick={() => setSelected(null)}
+                  className="fixed inset-0 z-[9998] bg-black/60 backdrop-blur-sm"
+                />
+                <DetailPanel key="panel" item={selected} onClose={() => setSelected(null)} />
+              </>
+            )}
+          </AnimatePresence>,
+          document.body
+        )}
     </section>
+    </MotionConfig>
   );
-};
-
-export default Projects;
+}

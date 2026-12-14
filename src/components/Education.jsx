@@ -16,6 +16,7 @@ import {
   CheckCircle2,
   Target,
 } from "lucide-react";
+import SectionTitle from "./SectionTitle.jsx";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -584,7 +585,7 @@ export default function Education({ addToRefs }) {
         <div className="mb-3 flex items-center gap-3">
           <GraduationCap className="h-5 w-5 text-orange-400" />
           <div>
-            <Eyebrow>04 / The foundation</Eyebrow>
+            <Eyebrow>The foundation</Eyebrow>
             <h3 className="text-xl font-bold text-white">Education</h3>
           </div>
         </div>
@@ -603,7 +604,7 @@ export default function Education({ addToRefs }) {
         <div className="mb-3 flex items-center gap-3">
           <Briefcase className="h-5 w-5 text-orange-400" />
           <div>
-            <Eyebrow>05 / The experience</Eyebrow>
+            <Eyebrow>The experience</Eyebrow>
             <h3 className="text-xl font-bold text-white">Experience</h3>
           </div>
         </div>
@@ -648,21 +649,11 @@ export default function Education({ addToRefs }) {
       <div className="pointer-events-none absolute inset-0 -z-10 opacity-[0.035] bg-[linear-gradient(to_right,#ffffff_1px,transparent_1px),linear-gradient(to_bottom,#ffffff_1px,transparent_1px)] bg-[size:72px_72px]" />
 
       <div className="relative z-10 mx-auto max-w-7xl px-5 pb-12 pt-20 md:px-10 md:pb-16 md:pt-24">
-        <motion.header
-          initial={{ opacity: 0, y: 20 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          transition={{ duration: 0.5 }}
-          className="mb-7 max-w-3xl"
-        >
-          <Eyebrow>02 / The journey</Eyebrow>
-          <h2 className="text-4xl font-bold leading-[1.08] tracking-tight text-white md:text-6xl">
-            Education <span className="text-orange-500">&</span> Experience
-          </h2>
-          <p className="mt-3 max-w-2xl text-sm leading-relaxed text-gray-400 md:text-base">
-            From engineering foundations to business analysis and delivery ownership — connecting people, processes and technology.
-          </p>
-        </motion.header>
+        <SectionTitle
+          left="Education"
+          right="Experience"
+          subtitle="From engineering foundations to business analysis and delivery ownership — connecting people, processes and technology."
+        />
 
         <LayoutGroup id="education-kpi-transition">
         {/* popLayout: the outgoing row is lifted out of the flow at once, so the
@@ -685,7 +676,7 @@ export default function Education({ addToRefs }) {
               <div ref={introKpisRef}>
               <div className="mb-3 flex flex-col justify-between gap-2 md:flex-row md:items-end">
                 <div>
-                  <Eyebrow>03 / Beyond the job title</Eyebrow>
+                  <Eyebrow>Beyond the job title</Eyebrow>
                   <h3 className="text-xl font-bold text-white md:text-2xl">The scale behind the journey.</h3>
                 </div>
                 <p className="max-w-sm text-xs text-gray-500">Hover or select a metric to explore the work behind it.</p>
