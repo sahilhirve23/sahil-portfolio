@@ -20,13 +20,12 @@ import {
   Loader2,
   CheckCircle2,
   ArrowUpRight,
-  Images,
   MapPin,
   Briefcase,
 } from "lucide-react";
 import SectionTitle from "./SectionTitle.jsx";
 import SubHeading from "./SubHeading.jsx";
-import { AWARDS, CERTIFICATIONS } from "../data/achievements.js";
+import { AWARDS } from "../data/achievements.js";
 
 // --- EmailJS Configuration ---
 const SERVICE_ID = "service_6twu2is";
@@ -50,27 +49,14 @@ const SOCIAL_LINKS = [
 // Award images that are certificates rather than photos.
 const CERT_LIKE = new Set(["best-paper-2.webp", "mos-excel.webp"]);
 
-// Every image the site holds: portrait, award photos, then certificates.
+// Every photo of Sahil the site holds: portrait first, then award/event photos.
 const GALLERY = [
-  { src: IMG("profile.webp"), caption: "Sahil Hirve", kind: "moments" },
+  { src: IMG("profile.webp"), caption: "Sahil Hirve" },
   ...AWARDS.flatMap((a) =>
-    a.images.map((f) => ({
-      src: IMG(`achievements/${f}`),
-      caption: `${a.title} · ${a.organization}`,
-      kind: CERT_LIKE.has(f) ? "certificates" : "moments",
-    }))
+    a.images
+      .filter((f) => !CERT_LIKE.has(f))
+      .map((f) => ({ src: IMG(`achievements/${f}`), caption: `${a.title} · ${a.organization}` }))
   ),
-  ...CERTIFICATIONS.map((c) => ({
-    src: IMG(`achievements/${c.image}`),
-    caption: `${c.title} · ${c.issuer}`,
-    kind: "certificates",
-  })),
-];
-
-const FILTERS = [
-  { key: "all", label: "All" },
-  { key: "moments", label: "Moments" },
-  { key: "certificates", label: "Certificates" },
 ];
 
 const BIO = [
@@ -88,27 +74,18 @@ const FACTS = [
 
 const INTERESTS = ["Singing", "Instruments", "Event management", "Swimming", "Yoga", "Spanish · 1,095-day streak"];
 
-// --- About modal: gallery + story -----------------------------------------
+// --- About modal: photo gallery + story -----------------------------------
 const AboutModal = ({ onClose }) => {
-  const [filter, setFilter] = useState("all");
-  const items = useMemo(() => (filter === "all" ? GALLERY : GALLERY.filter((g) => g.kind === filter)), [filter]);
   const [idx, setIdx] = useState(0);
   const thumbsRef = useRef(null);
-  const safeIdx = Math.min(idx, items.length - 1);
-  const current = items[safeIdx];
+  const go = (d) => setIdx((i) => (i + d + GALLERY.length) % GALLERY.length);
 
-  const go = (d) => setIdx((i) => (i + d + items.length) % items.length);
-
-  useEffect(() => setIdx(0), [filter]);
-
-  // Keep the active thumbnail in view (scroll only the strip, not the page).
+  // Keep the active thumbnail in view (scrolls only the strip).
   useEffect(() => {
     const strip = thumbsRef.current;
-    const el = strip?.children[safeIdx];
-    if (strip && el) {
-      strip.scrollTo({ left: el.offsetLeft - strip.clientWidth / 2 + el.clientWidth / 2, behavior: "smooth" });
-    }
-  }, [safeIdx, filter]);
+    const el = strip?.children[idx];
+    if (strip && el) strip.scrollTo({ left: el.offsetLeft - strip.clientWidth / 2 + el.clientWidth / 2, behavior: "smooth" });
+  }, [idx]);
 
   useEffect(() => {
     document.body.style.overflow = "hidden";
@@ -123,14 +100,14 @@ const AboutModal = ({ onClose }) => {
       window.removeEventListener("keydown", onKey);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [items.length]);
+  }, []);
 
   return createPortal(
     <motion.div
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
-      className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/85 p-3 md:p-8"
+      className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/85 p-4 md:p-8"
       onClick={onClose}
       data-lenis-prevent
     >
@@ -139,97 +116,74 @@ const AboutModal = ({ onClose }) => {
         animate={{ opacity: 1, y: 0, scale: 1 }}
         exit={{ opacity: 0, y: 24, scale: 0.97 }}
         transition={{ duration: 0.35, ease: EASE }}
-        className="relative flex h-[90vh] w-full max-w-6xl flex-col overflow-hidden rounded-2xl border border-white/10 bg-[#0a0a0a] shadow-[0_0_60px_rgba(249,115,22,0.12)] md:grid md:grid-cols-[11fr_9fr]"
+        className="relative grid max-h-[88vh] w-full max-w-5xl overflow-hidden rounded-2xl border border-white/10 bg-[#0a0a0a] shadow-[0_0_60px_rgba(249,115,22,0.12)] md:grid-cols-[2fr_3fr]"
         onClick={(e) => e.stopPropagation()}
       >
         <button
           onClick={onClose}
           aria-label="Close"
-          className="absolute right-3 top-3 z-20 rounded-full border border-white/10 bg-black/70 p-2 text-white transition-colors hover:border-orange-500 hover:bg-orange-500"
+          className="absolute right-3 top-3 z-20 rounded-full border border-white/10 bg-black/60 p-2 text-white transition-colors hover:border-orange-500 hover:bg-orange-500"
         >
           <X className="h-4 w-4" />
         </button>
 
-        {/* Gallery */}
-        <div className="flex min-h-0 shrink-0 flex-col border-b border-white/10 bg-black md:h-full md:border-b-0 md:border-r">
-          <div className="flex items-center justify-between gap-3 px-4 pb-2 pt-4 pr-14 md:pr-4">
-            <div className="flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.22em] text-gray-500">
-              <Images className="h-4 w-4 text-orange-400" />
-              Gallery
+        {/* Photo gallery */}
+        <div className="relative h-72 overflow-hidden bg-black md:h-auto md:min-h-[520px]">
+          <AnimatePresence initial={false}>
+            <motion.img
+              key={idx}
+              src={GALLERY[idx].src}
+              alt={GALLERY[idx].caption}
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.4 }}
+              className="absolute inset-0 h-full w-full object-cover object-top"
+            />
+          </AnimatePresence>
+          <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black via-black/10 to-transparent" />
+
+          <button
+            onClick={() => go(-1)}
+            aria-label="Previous photo"
+            className="absolute left-3 top-1/2 z-10 -translate-y-1/2 rounded-full border border-white/15 bg-black/60 p-2 text-white transition-colors hover:bg-orange-500"
+          >
+            <ChevronLeft className="h-4 w-4" />
+          </button>
+          <button
+            onClick={() => go(1)}
+            aria-label="Next photo"
+            className="absolute right-3 top-1/2 z-10 -translate-y-1/2 rounded-full border border-white/15 bg-black/60 p-2 text-white transition-colors hover:bg-orange-500"
+          >
+            <ChevronRight className="h-4 w-4" />
+          </button>
+
+          <div className="absolute inset-x-0 bottom-0 z-10 p-3">
+            <div className="mb-2 flex items-center justify-between gap-3 px-1">
+              <span className="truncate text-xs text-gray-200">{GALLERY[idx].caption}</span>
+              <span className="shrink-0 font-mono text-[10px] text-gray-400">
+                {idx + 1}/{GALLERY.length}
+              </span>
             </div>
-            <div className="flex gap-1 rounded-full border border-white/10 p-0.5">
-              {FILTERS.map((f) => (
+            <div ref={thumbsRef} className="relative flex gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+              {GALLERY.map((g, i) => (
                 <button
-                  key={f.key}
-                  onClick={() => setFilter(f.key)}
-                  className={`rounded-full px-3 py-1 text-[11px] transition-colors ${
-                    filter === f.key ? "bg-orange-500 text-white" : "text-gray-400 hover:text-white"
+                  key={g.src}
+                  onClick={() => setIdx(i)}
+                  aria-label={g.caption}
+                  className={`h-12 w-16 shrink-0 overflow-hidden rounded-md border-2 transition-all ${
+                    i === idx ? "border-orange-500 opacity-100" : "border-white/10 opacity-60 hover:opacity-100"
                   }`}
                 >
-                  {f.label}
+                  <img src={g.src} alt="" className="h-full w-full object-cover object-top" />
                 </button>
               ))}
             </div>
           </div>
-
-          {/* Main viewer: contain, so portraits and certificates are never cropped */}
-          <div className="relative h-56 min-h-0 sm:h-72 md:h-auto md:flex-1">
-            <AnimatePresence mode="wait">
-              <motion.img
-                key={current.src}
-                src={current.src}
-                alt={current.caption}
-                initial={{ opacity: 0, scale: 0.985 }}
-                animate={{ opacity: 1, scale: 1 }}
-                exit={{ opacity: 0 }}
-                transition={{ duration: 0.3 }}
-                className="absolute inset-0 h-full w-full object-contain p-3"
-              />
-            </AnimatePresence>
-            <button
-              onClick={() => go(-1)}
-              aria-label="Previous image"
-              className="absolute left-3 top-1/2 -translate-y-1/2 rounded-full border border-white/15 bg-black/70 p-2 text-white transition-colors hover:bg-orange-500"
-            >
-              <ChevronLeft className="h-4 w-4" />
-            </button>
-            <button
-              onClick={() => go(1)}
-              aria-label="Next image"
-              className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full border border-white/15 bg-black/70 p-2 text-white transition-colors hover:bg-orange-500"
-            >
-              <ChevronRight className="h-4 w-4" />
-            </button>
-          </div>
-
-          <div className="flex items-center justify-between gap-3 px-4 py-2">
-            <span className="truncate text-xs text-gray-300">{current.caption}</span>
-            <span className="shrink-0 font-mono text-[10px] text-gray-500">
-              {safeIdx + 1}/{items.length}
-            </span>
-          </div>
-
-          <div
-            ref={thumbsRef}
-            className="relative flex gap-2 overflow-x-auto px-4 pb-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-          >
-            {items.map((g, i) => (
-              <button
-                key={g.src}
-                onClick={() => setIdx(i)}
-                aria-label={g.caption}
-                className={`h-14 w-20 shrink-0 overflow-hidden rounded-md border-2 transition-all ${
-                  i === safeIdx ? "border-orange-500 opacity-100" : "border-transparent opacity-50 hover:opacity-90"
-                }`}
-              >
-                <img src={g.src} alt="" loading="lazy" className="h-full w-full object-cover" />
-              </button>
-            ))}
-          </div>
         </div>
 
         {/* Story */}
-        <div className="min-h-0 flex-1 overflow-y-auto p-6 md:p-8 [scrollbar-color:#f9731655_transparent] [scrollbar-width:thin]">
+        <div className="overflow-y-auto p-6 md:p-8 [scrollbar-color:#f9731655_transparent] [scrollbar-width:thin]">
           <div className="mb-5 flex items-center gap-4 pr-10">
             <img src={IMG("profile.webp")} alt="Sahil Hirve" className="h-14 w-14 rounded-full border border-orange-500/40 object-cover" />
             <div>
