@@ -81,147 +81,149 @@ const SOCIAL_LINKS = [
   }
 ];
 
-const GALLERY_IMAGES = [
-  "https://images.unsplash.com/photo-1517694712202-14dd9538aa97?q=80&w=1000&auto=format&fit=crop", // Coding placeholder
-  "https://images.unsplash.com/photo-1555099962-4199c345e5dd?q=80&w=1000&auto=format&fit=crop", // Tech placeholder
-  "https://images.unsplash.com/photo-1550751827-4bd374c3f58b?q=80&w=1000&auto=format&fit=crop", // Cyber placeholder
+const IMG = (f) => `${import.meta.env.BASE_URL}images/${f}`;
+
+// The user's own photos (hosted in the repo, not hotlinked).
+const GALLERY = [
+  { src: IMG("achievements/best-paper-1.webp"), caption: "Best Paper, ICCUBEA 2025" },
+  { src: IMG("achievements/acm-winter-school-1.webp"), caption: "ACM India Winter School" },
+  { src: IMG("achievements/acm-chapter-award-1.webp"), caption: "ACM student chapter award" },
+  { src: IMG("achievements/acm-winter-school-2.webp"), caption: "ACM India Winter School" },
 ];
 
-const BIO_FULL_TEXT = `>>>>>>>Initializing User Bio Protocol...
-Loading Identity Module: Sahil Hirve...
+const BIO = [
+  "I'm a product-minded business analyst based in Pune, India. At Aurochs Solutions & Incentius I work between clients and engineering: turning conversations into functional specs and change requests, assessing impact, coordinating delivery, and validating the business logic and data behind incentive compensation (ICM) systems before they ship.",
+  "My background is AI and computer vision research: four published papers and a Best Paper award at ICCUBEA 2025. That depth helps me ask the right questions of data and models, and it's why I've built 20+ reusable AI skills that speed up my team's day-to-day work.",
+  "Where I'm headed: product ownership. Deciding what to build and why, then seeing it through to something people actually use.",
+];
 
->> STATUS: Business Analyst Intern & Researcher
->> FOCUS: AI / ML / Computer Vision
+const FACTS = [
+  { label: "Role", value: "Associate Business Analyst" },
+  { label: "Based in", value: "Pune, India" },
+  { label: "Focus", value: "Product, delivery, data & AI" },
+  { label: "Research", value: "4 published papers" },
+];
 
-Greetings! I am a passionate technologist based in Pune, India, dedicated to bridging the gap between raw data and creative solutions. My journey is fueled by a relentless curiosity for Artificial Intelligence and its application in solving real-world problems.
-
-I thrive in the deep end of code, exploring the nuances of Machine Learning algorithms and developing robust Computer Vision systems. Whether it's managing complex events or diving into the backend of a new project, I love the thrill of the "Behind-The-Scenes."
-
-Beyond the terminal, I find my rhythm in music, expression in singing, and clarity in yoga. I believe in continuous learning, whether that's mastering a new tech stack or keeping my Duolingo streak alive.
-
-Let's build something impactful together.
-
-[END OF STREAM]`;
+const INTERESTS = ["Singing", "Instruments", "Event management", "Swimming", "Yoga", "Spanish · 1,095-day streak"];
 
 // --- Components ---
 
-const TypewriterText = ({ text }) => {
-  const [displayedText, setDisplayedText] = useState("");
-  const indexRef = useRef(0);
+const AboutModal = ({ onClose }) => {
+  const [idx, setIdx] = useState(0);
+  const go = (d) => setIdx((i) => (i + d + GALLERY.length) % GALLERY.length);
 
   useEffect(() => {
-  setDisplayedText("");
-  indexRef.current = 0;
-
-  const startDelay = 80; // allows React to apply reset before typing starts
-
-  const timeoutId = setTimeout(() => {
-    const intervalId = setInterval(() => {
-      if (indexRef.current < text.length) {
-        setDisplayedText((prev) => prev + text.charAt(indexRef.current));
-        indexRef.current += 1;
-      } else {
-        clearInterval(intervalId);
-      }
-    }, 20);
-
-    // store interval so cleanup clears it
-    indexRef.current.intervalId = intervalId;
-  }, startDelay);
-
-  return () => {
-    clearTimeout(timeoutId);
-    clearInterval(indexRef.current.intervalId);
-  };
-}, [text]);
-
-
-  return (
-    <p className="font-mono text-sm md:text-base text-gray-300 leading-relaxed whitespace-pre-wrap">
-      {displayedText}
-      <span className="inline-block w-2 h-4 ml-1 bg-orange-500 animate-pulse align-middle" />
-    </p>
-  );
-};
-
-const AboutModal = ({ isOpen, onClose }) => {
-  const [currentImageIndex, setCurrentImageIndex] = useState(0);
-
-  useEffect(() => {
-    if (isOpen) {
-      document.body.style.overflow = 'hidden';
-    } else {
-      document.body.style.overflow = 'unset';
-    }
-    return () => { document.body.style.overflow = 'unset'; };
-  }, [isOpen]);
-
-  if (!isOpen) return null;
-
-  const nextImage = (e) => {
-    e.stopPropagation();
-    setCurrentImageIndex((prev) => (prev + 1) % GALLERY_IMAGES.length);
-  };
-
-  const prevImage = (e) => {
-    e.stopPropagation();
-    setCurrentImageIndex((prev) => (prev - 1 + GALLERY_IMAGES.length) % GALLERY_IMAGES.length);
-  };
+    document.body.style.overflow = "hidden";
+    const onKey = (e) => {
+      if (e.key === "Escape") onClose();
+      if (e.key === "ArrowRight") go(1);
+      if (e.key === "ArrowLeft") go(-1);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => {
+      document.body.style.overflow = "unset";
+      window.removeEventListener("keydown", onKey);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   return createPortal(
-    <motion.div 
+    <motion.div
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
-      className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/60 backdrop-blur-md p-4 md:p-8"
+      className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/85 p-4 md:p-8"
       onClick={onClose}
+      data-lenis-prevent
     >
-      <motion.div 
-        initial={{ scale: 0.9, y: 20 }}
-        animate={{ scale: 1, y: 0 }}
-        exit={{ scale: 0.9, y: 20 }}
-        className="w-full max-w-4xl h-[85vh] bg-[#0a0a0a] border border-orange-500/30 rounded-2xl overflow-hidden shadow-[0_0_50px_rgba(249,115,22,0.15)] flex flex-col relative"
+      <motion.div
+        initial={{ opacity: 0, y: 24, scale: 0.97 }}
+        animate={{ opacity: 1, y: 0, scale: 1 }}
+        exit={{ opacity: 0, y: 24, scale: 0.97 }}
+        transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
+        className="relative grid max-h-[88vh] w-full max-w-5xl overflow-hidden rounded-2xl border border-white/10 bg-[#0a0a0a] shadow-[0_0_60px_rgba(249,115,22,0.12)] md:grid-cols-[2fr_3fr]"
         onClick={(e) => e.stopPropagation()}
       >
-        <button 
+        <button
           onClick={onClose}
-          className="absolute top-4 right-4 z-50 p-2 bg-black/50 hover:bg-red-500/80 text-white rounded-full transition-colors border border-white/10"
+          aria-label="Close"
+          className="absolute right-3 top-3 z-20 rounded-full border border-white/10 bg-black/60 p-2 text-white transition-colors hover:border-orange-500 hover:bg-orange-500"
         >
-          <X className="w-5 h-5" />
+          <X className="h-4 w-4" />
         </button>
 
-        <div className="h-[50%] relative bg-gray-900 overflow-hidden group">
-          <img 
-            src={GALLERY_IMAGES[currentImageIndex]} 
-            alt={`Gallery ${currentImageIndex + 1}`} 
-            className="w-full h-full object-cover transition-transform duration-700 hover:scale-105"
-          />
-          <div className="absolute inset-0 bg-gradient-to-t from-[#0a0a0a] via-transparent to-transparent opacity-80" />
-          
-          <div className="absolute inset-0 flex items-center justify-between p-4 opacity-0 group-hover:opacity-100 transition-opacity">
-            <button 
-              onClick={prevImage}
-              className="p-2 bg-black/60 hover:bg-orange-500 text-white rounded-full backdrop-blur-sm border border-white/10 transition-all hover:scale-110"
-            >
-              <ChevronLeft className="w-6 h-6" />
-            </button>
-            <button 
-              onClick={nextImage}
-              className="p-2 bg-black/60 hover:bg-orange-500 text-white rounded-full backdrop-blur-sm border border-white/10 transition-all hover:scale-110"
-            >
-              <ChevronRight className="w-6 h-6" />
-            </button>
+        {/* Photos */}
+        <div className="group relative h-56 overflow-hidden bg-black md:h-auto">
+          <AnimatePresence mode="wait">
+            <motion.img
+              key={idx}
+              src={GALLERY[idx].src}
+              alt={GALLERY[idx].caption}
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.35 }}
+              className="absolute inset-0 h-full w-full object-cover"
+            />
+          </AnimatePresence>
+          <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/90 via-black/10 to-transparent" />
+          <div className="absolute inset-x-0 bottom-0 flex items-center justify-between gap-3 p-4">
+            <span className="text-xs text-gray-300">{GALLERY[idx].caption}</span>
+            <div className="flex items-center gap-2">
+              <button onClick={() => go(-1)} aria-label="Previous photo" className="rounded-full border border-white/15 bg-black/60 p-1.5 text-white transition-colors hover:bg-orange-500">
+                <ChevronLeft className="h-4 w-4" />
+              </button>
+              <span className="font-mono text-[10px] text-gray-400">{idx + 1}/{GALLERY.length}</span>
+              <button onClick={() => go(1)} aria-label="Next photo" className="rounded-full border border-white/15 bg-black/60 p-1.5 text-white transition-colors hover:bg-orange-500">
+                <ChevronRight className="h-4 w-4" />
+              </button>
+            </div>
           </div>
         </div>
 
-        <div className="h-[50%] bg-[#0a0a0a] p-6 md:p-8 flex flex-col border-t border-orange-500/20">
-          <div className="flex items-center gap-2 mb-4 border-b border-gray-800 pb-2">
-            <Terminal className="w-4 h-4 text-orange-500" />
-            <span className="text-xs font-mono text-gray-500 uppercase">More about me!</span>
+        {/* Story */}
+        <div className="overflow-y-auto p-6 md:p-8 [scrollbar-width:thin] [scrollbar-color:#f9731655_transparent]">
+          <div className="mb-5 flex items-center gap-4">
+            <img src={IMG("profile.webp")} alt="Sahil Hirve" className="h-14 w-14 rounded-full border border-orange-500/40 object-cover" />
+            <div>
+              <div className="text-[10px] font-semibold uppercase tracking-[0.22em] text-orange-400">More about me</div>
+              <h3 className="text-2xl font-bold text-white">Sahil Hirve</h3>
+              <p className="text-xs text-gray-400">Associate Business Analyst · Aurochs Solutions & Incentius</p>
+            </div>
           </div>
-          
-          <div className="flex-grow overflow-y-auto pr-3 [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-track]:bg-transparent [&::-webkit-scrollbar-thumb]:bg-gray-800 [&::-webkit-scrollbar-thumb]:rounded-full hover:[&::-webkit-scrollbar-thumb]:bg-orange-500/50 transition-colors">
-             <TypewriterText text={BIO_FULL_TEXT} />
+
+          <div className="mb-6 grid grid-cols-2 gap-2">
+            {FACTS.map((f) => (
+              <div key={f.label} className="rounded-lg border border-white/10 bg-white/[0.02] px-3 py-2">
+                <div className="text-[10px] uppercase tracking-wider text-gray-500">{f.label}</div>
+                <div className="text-sm font-semibold text-gray-200">{f.value}</div>
+              </div>
+            ))}
+          </div>
+
+          <div className="space-y-4">
+            {BIO.map((para, i) => (
+              <motion.p
+                key={i}
+                initial={{ opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.45, delay: 0.15 + i * 0.08, ease: [0.22, 1, 0.36, 1] }}
+                className="text-sm leading-relaxed text-gray-300"
+              >
+                {para}
+              </motion.p>
+            ))}
+          </div>
+
+          <div className="mt-6 border-t border-white/10 pt-5">
+            <div className="mb-3 text-[10px] font-semibold uppercase tracking-[0.22em] text-gray-500">Off the clock</div>
+            <div className="flex flex-wrap gap-2">
+              {INTERESTS.map((x) => (
+                <span key={x} className="rounded-full border border-orange-500/25 bg-orange-500/5 px-3 py-1 text-xs text-gray-300">
+                  {x}
+                </span>
+              ))}
+            </div>
           </div>
         </div>
       </motion.div>
@@ -341,7 +343,7 @@ const Contact = ({ addToRefs }) => {
       className="relative min-h-screen py-24 overflow-hidden selection:bg-orange-500/30"
     >
       <AnimatePresence>
-        {isModalOpen && <AboutModal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} />}
+        {isModalOpen && <AboutModal onClose={() => setIsModalOpen(false)} />}
       </AnimatePresence>
 
       {/* 1. Base Black Background */}
@@ -425,19 +427,19 @@ const Contact = ({ addToRefs }) => {
 
                     <div className="flex flex-col items-center text-center">
                         <div className="relative mb-6 group-hover:scale-105 transition-transform duration-500">
-                            <div className="w-40 h-40 md:w-48 md:h-48 rounded-2xl overflow-hidden border-2 border-gray-800 group-hover:border-orange-500/50 transition-colors shadow-2xl relative z-10">
+                            <div className="w-40 h-40 md:w-48 md:h-48 rounded-full overflow-hidden border-2 border-gray-800 group-hover:border-orange-500/50 transition-colors shadow-2xl relative z-10">
                                 <img 
-                                    src="https://media.licdn.com/dms/image/v2/D4D03AQHfJesWxE6-nA/profile-displayphoto-crop_800_800/B4DZh5TmkXH8AI-/0/1754381840040?e=1766016000&v=beta&t=dBtoNBbSnufQWoDGDcCxA_GC8CYsG7ep6Pt9p_WL184" 
+                                    src={`${import.meta.env.BASE_URL}images/profile.webp`}
                                     alt="Sahil Hirve" 
                                     className="w-full h-full object-cover filter grayscale group-hover:grayscale-0 transition-all duration-500"
                                 />
                             </div>
                             {/* Glow Effect behind image */}
-                            <div className="absolute inset-0 bg-orange-500/20 blur-3xl -z-10 group-hover:bg-orange-500/30 transition-colors" />
+                            <div className="absolute -inset-6 rounded-full -z-10 opacity-70 group-hover:opacity-100 transition-opacity" style={{ background: "radial-gradient(circle, rgba(249,115,22,0.35), transparent 70%)" }} />
                         </div>
 
                         <h3 className="text-2xl font-bold text-white mb-2">Sahil Hirve</h3>
-                        <p className="text-orange-500 font-mono text-xs mb-6 tracking-widest uppercase">Business Analyst Intern</p>
+                        <p className="text-orange-500 font-mono text-xs mb-6 tracking-widest uppercase">Associate Business Analyst</p>
 
                         <motion.div 
                             whileHover={{ scale: 1.02, borderColor: "rgba(249,115,22,0.4)", boxShadow: "0 0 15px rgba(249,115,22,0.1)" }}
@@ -451,7 +453,7 @@ const Contact = ({ addToRefs }) => {
                             </div>
                             <p className="text-gray-400 text-sm leading-relaxed font-mono pt-4">
                                 <span className="text-orange-500 mr-2">$</span>
-                                Passionate about combining data and creativity to build impactful digital solutions. Enthusiast in Machine Learning and Computer Vision research.
+                                Product-minded analyst turning client needs into clear specs, shipped work and trustworthy data, with an AI and computer vision research background.
                             </p>
                         </motion.div>
                     </div>

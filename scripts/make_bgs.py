@@ -199,8 +199,90 @@ def education(rnd):
     return "".join(s)
 
 
+# -------------------------------------------------------------- achievements
+def achievements(rnd):
+    """A stage spotlight: light rays fanning down from above, rings like a
+    medal's rim, a soft podium glow and scattered sparkles."""
+    s = [header()]
+    cx, cy = 1200, -160  # light source just above the frame
+    s.append(f'<ellipse cx="{cx}" cy="80" rx="1100" ry="520" fill="url(#glow)"/>')
+    s.append('<ellipse cx="1200" cy="1150" rx="1000" ry="260" fill="url(#glow)" opacity="0.8"/>')
+
+    # light rays
+    for i in range(23):
+        a = math.radians(30 + i * (120 / 22))
+        spread = math.radians(1.6)
+        L = 2200
+        p1 = (cx + L * math.cos(a - spread), cy + L * math.sin(a - spread))
+        p2 = (cx + L * math.cos(a + spread), cy + L * math.sin(a + spread))
+        hot = i % 4 == 1
+        s.append(
+            f'<polygon points="{f(cx)},{f(cy)} {f(p1[0])},{f(p1[1])} {f(p2[0])},{f(p2[1])}" '
+            f'fill="{ORANGE if hot else "#ffffff"}" fill-opacity="{0.07 if hot else 0.025}"/>'
+        )
+
+    # medal-rim rings centred lower in the frame
+    for i in range(7):
+        r = 180 + i * 95
+        dash = "" if i % 2 else ' stroke-dasharray="2 10"'
+        s.append(
+            f'<circle cx="1200" cy="760" r="{r}" fill="none" stroke="{ORANGE if i == 1 else "#ffffff"}" '
+            f'stroke-opacity="{0.45 if i == 1 else 0.10 - i * 0.008:.3f}" stroke-width="{2 if i == 1 else 1.2}"{dash}/>'
+        )
+
+    # four-point sparkles
+    def sparkle(x, y, r, op, col):
+        d = (f"M{f(x)},{f(y-r)} Q{f(x)},{f(y)} {f(x+r)},{f(y)} Q{f(x)},{f(y)} {f(x)},{f(y+r)} "
+             f"Q{f(x)},{f(y)} {f(x-r)},{f(y)} Q{f(x)},{f(y)} {f(x)},{f(y-r)}Z")
+        return f'<path d="{d}" fill="{col}" fill-opacity="{op:.2f}"/>'
+
+    for _ in range(46):
+        x, y = rnd.uniform(40, W - 40), rnd.uniform(40, H - 40)
+        hot = rnd.random() < 0.35
+        s.append(sparkle(x, y, rnd.uniform(5, 16), rnd.uniform(0.25, 0.7 if hot else 0.35), ORANGE if hot else "#ffffff"))
+    for _ in range(220):
+        x, y = rnd.uniform(0, W), rnd.uniform(0, H)
+        s.append(f'<circle cx="{f(x)}" cy="{f(y)}" r="{f(rnd.uniform(0.6, 1.6))}" fill="#ffffff" fill-opacity="{rnd.uniform(0.1, 0.3):.2f}"/>')
+    s.append("</svg>")
+    return "".join(s)
+
+
+# -------------------------------------------------------------------- skills
+def skills(rnd):
+    """A constellation: clusters of linked nodes (skills connecting to each
+    other), with a few brighter orange hubs."""
+    s = [header()]
+    s.append('<ellipse cx="600" cy="300" rx="800" ry="460" fill="url(#glow)" opacity="0.8"/>')
+    s.append('<ellipse cx="1900" cy="950" rx="800" ry="420" fill="url(#glow)" opacity="0.7"/>')
+    hubs = [(420, 360), (1150, 260), (1850, 420), (760, 880), (1500, 860), (2150, 980)]
+    nodes = []
+    for hx, hy in hubs:
+        for _ in range(16):
+            a, r = rnd.uniform(0, 2 * math.pi), abs(rnd.gauss(0, 170))
+            nodes.append((hx + r * math.cos(a), hy + r * math.sin(a)))
+    for i, a in enumerate(nodes):
+        for b in nodes[i + 1 :]:
+            d = math.dist(a, b)
+            if d < 150:
+                s.append(f'<line x1="{f(a[0])}" y1="{f(a[1])}" x2="{f(b[0])}" y2="{f(b[1])}" stroke="#ffffff" stroke-opacity="{0.16 * (1 - d / 150):.3f}" stroke-width="1"/>')
+    for i in range(len(hubs) - 1):
+        (x1, y1), (x2, y2) = hubs[i], hubs[i + 1]
+        s.append(f'<line x1="{x1}" y1="{y1}" x2="{x2}" y2="{y2}" stroke="{ORANGE}" stroke-opacity="0.22" stroke-width="1.4" stroke-dasharray="4 8"/>')
+    for x, y in nodes:
+        s.append(f'<circle cx="{f(x)}" cy="{f(y)}" r="{f(rnd.uniform(1.5, 3.2))}" fill="#ffffff" fill-opacity="{rnd.uniform(0.25, 0.55):.2f}"/>')
+    for x, y in hubs:
+        s.append(f'<circle cx="{x}" cy="{y}" r="26" fill="{ORANGE}" fill-opacity="0.10"/>')
+        s.append(f'<circle cx="{x}" cy="{y}" r="7" fill="{ORANGE}" fill-opacity="0.85"/>')
+    for _ in range(200):
+        s.append(f'<circle cx="{f(rnd.uniform(0, W))}" cy="{f(rnd.uniform(0, H))}" r="{f(rnd.uniform(0.5, 1.4))}" fill="#ffffff" fill-opacity="{rnd.uniform(0.08, 0.25):.2f}"/>')
+    s.append("</svg>")
+    return "".join(s)
+
+
 OUT.mkdir(parents=True, exist_ok=True)
+(OUT / "skills-bg.svg").write_text(skills(random.Random(3)), encoding="utf-8")
 (OUT / "research-bg.svg").write_text(research(random.Random(7)), encoding="utf-8")
 (OUT / "education-bg.svg").write_text(education(random.Random(11)), encoding="utf-8")
-for n in ("research-bg.svg", "education-bg.svg"):
+(OUT / "achievements-bg.svg").write_text(achievements(random.Random(5)), encoding="utf-8")
+for n in ("research-bg.svg", "education-bg.svg", "achievements-bg.svg"):
     print(n, (OUT / n).stat().st_size, "bytes")

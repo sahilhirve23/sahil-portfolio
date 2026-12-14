@@ -13,6 +13,7 @@ import { ArrowUpRight, ChevronDown, FileText, Layers, X } from "lucide-react";
 
 import { RESEARCH, PROJECTS } from "../data/work.js";
 import SectionTitle from "./SectionTitle.jsx";
+import SubHeading from "./SubHeading.jsx";
 
 /* ------------------------------------------------------------------ */
 /*  SMALL PIECES (shared look with the Education section)              */
@@ -108,34 +109,6 @@ function CountUp({ value }) {
   );
 }
 
-/* Sub-section heading with a rule that draws itself in on scroll. */
-function SubHeading({ icon: Icon, kicker, title, hint }) {
-  return (
-    <div className="mb-3">
-      <div className="flex flex-col justify-between gap-2 md:flex-row md:items-end">
-        <motion.div {...fadeUp(0)} className="flex items-center gap-3">
-          <Icon className="h-5 w-5 text-orange-400" />
-          <div>
-            <div className="text-[10px] font-semibold uppercase tracking-[0.22em] text-gray-500">
-              {kicker}
-            </div>
-            <h3 className="text-xl font-bold text-white md:text-2xl">{title}</h3>
-          </div>
-        </motion.div>
-        <motion.p {...fadeUp(1)} className="max-w-sm text-xs text-gray-500">
-          {hint}
-        </motion.p>
-      </div>
-      <motion.div
-        initial={{ scaleX: 0 }}
-        whileInView={{ scaleX: 1 }}
-        viewport={VIEW}
-        transition={{ duration: 1.1, ease: EASE }}
-        className="mt-3 h-px origin-left bg-gradient-to-r from-orange-500/70 via-white/10 to-transparent"
-      />
-    </div>
-  );
-}
 
 function ShowMore({ open, hiddenCount, total, noun, onToggle }) {
   if (hiddenCount === 0) return null;
